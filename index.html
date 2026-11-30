@@ -1,3 +1,4 @@
+
 <!DOCTYPE html>
 <html lang="ar" dir="rtl">
 <head>
@@ -8,171 +9,441 @@
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
 
 <style>
-:root{--navy:#10243a;--blue:#173b5e;--gold:#e5b547;--bg:#f3f6fa}
+:root{
+  --navy:#101d35;
+  --navy2:#1b2e4e;
+  --gold:#d5a943;
+  --bg:#f3f5f9;
+  --white:#fff;
+  --text:#18243a;
+  --muted:#718096;
+  --border:#e2e7ef;
+  --green:#168653;
+  --red:#c43d3d;
+}
 *{box-sizing:border-box}
-body{margin:0;font-family:Tahoma,Arial,sans-serif;background:var(--bg);color:#182536}
-header{background:var(--navy);color:#fff;padding:15px 4%;display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
-.brand{font-size:25px;font-weight:bold;color:var(--gold)}
-nav{display:flex;gap:8px;flex-wrap:wrap}
-nav a{color:#fff;text-decoration:none;padding:8px 10px;border-radius:8px}
-nav a:hover{background:#ffffff20}
-main{max-width:1100px;margin:auto;padding:18px}
-section{background:#fff;border-radius:14px;padding:18px;margin:16px 0;box-shadow:0 3px 14px #10243a0c}
-h1,h2,h3{color:var(--navy);margin-top:0}
-.hero{background:linear-gradient(120deg,#10243a,#1c4a70);color:#fff;padding:32px 22px;border-radius:16px}
-.hero h1{color:#fff;font-size:30px}
-.gold{color:var(--gold)}
-.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:12px}
+body{
+  margin:0;
+  font-family:Tahoma,Arial,sans-serif;
+  background:var(--bg);
+  color:var(--text);
+}
+header{
+  background:linear-gradient(120deg,var(--navy),var(--navy2));
+  color:white;
+  padding:17px 20px;
+  display:flex;
+  justify-content:space-between;
+  align-items:center;
+  flex-wrap:wrap;
+  gap:12px;
+  border-bottom:3px solid var(--gold);
+}
+.logo{font-size:27px;font-weight:bold;color:var(--gold)}
+.logo small{display:block;font-size:11px;color:#fff;font-weight:normal}
+.header-user{font-size:13px;color:#e5eaf2}
+nav{
+  display:flex;
+  gap:7px;
+  padding:10px;
+  background:#fff;
+  overflow-x:auto;
+  border-bottom:1px solid var(--border);
+  position:sticky;
+  top:0;
+  z-index:500;
+}
+nav button{
+  white-space:nowrap;
+  border:0;
+  background:#edf0f5;
+  color:var(--navy);
+  padding:10px 15px;
+  border-radius:8px;
+  cursor:pointer;
+  font-weight:bold;
+}
+nav button.active,nav button:hover{
+  background:var(--navy);
+  color:white;
+}
+.container{max-width:1150px;margin:auto;padding:18px}
+.page{display:none}
+.page.active{display:block}
+.card{
+  background:white;
+  padding:18px;
+  border-radius:13px;
+  margin-bottom:15px;
+  box-shadow:0 3px 14px #17243a0b;
+  border:1px solid var(--border);
+}
+h2,h3{color:var(--navy);margin-top:0}
+.hero{
+  background:linear-gradient(125deg,#101d35,#263f65);
+  color:white;
+  padding:35px 25px;
+  border-radius:16px;
+  margin-bottom:18px;
+}
+.hero h1{color:var(--gold);font-size:30px}
+.hero p{line-height:2}
+.grid{
+  display:grid;
+  grid-template-columns:repeat(auto-fit,minmax(220px,1fr));
+  gap:14px;
+}
+.stat{
+  background:#fff;
+  padding:18px;
+  border-radius:12px;
+  border-right:4px solid var(--gold);
+}
+.stat strong{display:block;font-size:25px;color:var(--navy);margin-top:8px}
 label{display:block;font-weight:bold;margin:12px 0 6px}
-input,select,textarea{width:100%;padding:12px;border:1px solid #cbd5e1;border-radius:9px;font:inherit;background:#fff}
-textarea{min-height:75px;resize:vertical}
-button,.btn{border:0;border-radius:9px;padding:12px 16px;background:var(--blue);color:#fff;font:inherit;cursor:pointer}
-button:hover,.btn:hover{filter:brightness(1.12)}
-button.goldbtn{background:var(--gold);color:#172536;font-weight:bold}
-button.secondary{background:#e8eef4;color:var(--navy)}
-button:disabled{opacity:.55;cursor:not-allowed}
-.actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}
-.muted{color:#667085;font-size:13px}
-.status{padding:5px 9px;border-radius:20px;background:#e8eef4;display:inline-block;font-size:12px}
-.notice{padding:12px;border-radius:9px;background:#fff8df;color:#705300;margin:12px 0}
+input,select,textarea{
+  width:100%;
+  padding:12px;
+  border:1px solid #ccd4e0;
+  border-radius:8px;
+  font-family:inherit;
+  font-size:14px;
+  background:#fff;
+}
+textarea{min-height:85px;resize:vertical}
+button.primary,.primary{
+  background:var(--navy);
+  color:white;
+  border:0;
+  padding:12px 19px;
+  border-radius:8px;
+  cursor:pointer;
+  font-family:inherit;
+  font-weight:bold;
+}
+button.gold{
+  background:var(--gold);
+  color:#17243a;
+  border:0;
+  padding:12px 19px;
+  border-radius:8px;
+  cursor:pointer;
+  font-family:inherit;
+  font-weight:bold;
+}
+button.danger{
+  background:#b93a3a;
+  color:white;
+  border:0;
+  padding:10px 14px;
+  border-radius:8px;
+  cursor:pointer;
+  font-family:inherit;
+}
+button:disabled{opacity:.5;cursor:not-allowed}
+.actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+.notice{
+  background:#fff8e8;
+  border:1px solid #ead49c;
+  color:#634b18;
+  padding:13px;
+  border-radius:9px;
+  line-height:1.8;
+  margin:12px 0;
+}
+.success{
+  background:#e8f6ee;
+  color:#17633d;
+  padding:12px;
+  border-radius:8px;
+  margin:10px 0;
+}
+.error{
+  background:#fff0f0;
+  color:#a32e2e;
+  padding:12px;
+  border-radius:8px;
+  margin:10px 0;
+}
+.muted{color:var(--muted);font-size:13px;line-height:1.8}
+.checkline{
+  display:flex;
+  align-items:flex-start;
+  gap:9px;
+  line-height:1.8;
+  font-size:13px;
+  margin:12px 0;
+}
+.checkline input{width:auto;margin-top:5px}
+#map{height:360px;border-radius:12px;z-index:1}
+.map-buttons{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0}
+.item{
+  border:1px solid var(--border);
+  padding:14px;
+  border-radius:10px;
+  margin:10px 0;
+  background:#fff;
+}
+.item p{line-height:1.8;margin:7px 0}
+.status{
+  display:inline-block;
+  background:#edf1f6;
+  padding:4px 9px;
+  border-radius:20px;
+  font-size:12px;
+}
+footer{
+  text-align:center;
+  color:#788398;
+  padding:25px;
+  font-size:12px;
+}
 .hidden{display:none!important}
-.card{border:1px solid #e4e9ef;border-radius:12px;padding:14px;margin:10px 0}
-#map{height:340px;border-radius:12px;margin-top:12px}
-footer{text-align:center;padding:22px;color:#667085}
-#message{position:sticky;top:0;z-index:1000;padding:10px;text-align:center;background:#e8eef4;display:none}
-@media(max-width:600px){main{padding:10px}section{padding:14px}.hero h1{font-size:24px}header{padding:12px}}
+hr{border:0;border-top:1px solid var(--border);margin:16px 0}
+@media(max-width:600px){
+  header{padding:14px}
+  .container{padding:12px}
+  .hero{padding:23px 17px}
+  .hero h1{font-size:24px}
+  #map{height:300px}
+}
 </style>
 </head>
+
 <body>
 
-<div id="message"></div>
 <header>
-  <div class="brand">نقلة <span class="gold">| Nakla</span></div>
-  <nav>
-    <a href="#home">الرئيسية</a>
-    <a href="#request">اطلب نقلة</a>
-    <a href="#mapSection">الخريطة</a>
-    <a href="#account">حسابي</a>
-    <a href="#admin">الإدارة</a>
-  </nav>
+  <div class="logo">نقلة <small>منصة تنسيق نقل البضائع</small></div>
+  <div class="header-user" id="headerUser">مرحباً بك في نقلة</div>
 </header>
 
-<main>
-<section id="home" class="hero">
-  <h1>نقلة… طريق أسهل لنقل بضاعتك</h1>
-  <p>منصة لتنسيق طلبات نقل البضائع بين العملاء والسائقين في جميع أنحاء مصر.</p>
-  <p class="muted" style="color:#d5e0ea">نقلة منصة تنسيق ووساطة، وليست شركة نقل أو مالكًا للمركبات.</p>
-  <div class="actions">
-    <a class="btn goldbtn" href="#request" style="text-decoration:none">اطلب نقل بضائع</a>
-    <a class="btn" href="#account" style="text-decoration:none">دخول العملاء والسائقين</a>
-  </div>
-</section>
+<nav>
+  <button class="active" data-page="home">الرئيسية</button>
+  <button data-page="account">الحساب</button>
+  <button data-page="request">اطلب نقلة</button>
+  <button data-page="driver">طلبات السائقين</button>
+  <button data-page="myOrders">طلباتي</button>
+  <button data-page="wallet">المحفظة</button>
+  <button data-page="admin">الإدارة</button>
+</nav>
 
-<section id="account">
-  <h2>الحساب</h2>
-  <div id="authPanel">
-    <div class="grid">
-      <div><label for="authEmail">البريد الإلكتروني</label><input id="authEmail" type="email" autocomplete="email"></div>
-      <div><label for="authPassword">كلمة المرور</label><input id="authPassword" type="password" autocomplete="current-password"></div>
-      <div><label for="authName">الاسم (لإنشاء حساب)</label><input id="authName" placeholder="الاسم بالكامل"></div>
-      <div><label for="authPhone">رقم الهاتف (لإنشاء حساب)</label><input id="authPhone" type="tel" placeholder="01xxxxxxxxx"></div>
-      <div>
-        <label for="authRole">نوع الحساب الجديد</label>
-        <select id="authRole">
-          <option value="customer">عميل</option>
-          <option value="driver">سائق</option>
-        </select>
-      </div>
-    </div>
+<main class="container">
+
+<section class="page active" id="home">
+  <div class="hero">
+    <h1>نقلة... بضاعتك في الطريق</h1>
+    <p>
+      منصة إلكترونية لتنسيق طلبات نقل البضائع بين العملاء والسائقين
+      في جميع أنحاء مصر، بطريقة واضحة ومنظمة.
+    </p>
     <div class="actions">
-      <button id="loginBtn">تسجيل الدخول</button>
-      <button id="signupBtn" class="goldbtn">إنشاء حساب</button>
-      <button id="logoutBtn" class="secondary hidden">تسجيل الخروج</button>
+      <button class="gold" onclick="showPage('request')">اطلب سيارة نقل</button>
+      <button class="primary" onclick="showPage('account')">تسجيل الدخول</button>
     </div>
-    <p class="muted">حساب المسؤول لا يتم إنشاؤه من هنا؛ يضاف من Firebase بواسطة المسؤول المخوّل.</p>
   </div>
-  <div id="userInfo" class="card hidden"></div>
-</section>
 
-<section id="request">
-  <h2>طلب نقل جديد</h2>
-  <p class="muted">سجّل الدخول كعميل أولاً. حدّد نقطتي التحميل والتسليم من الخريطة أو اكتب العنوانين.</p>
   <div class="grid">
-    <div><label for="pickup">عنوان التحميل</label><input id="pickup" placeholder="من أين؟"></div>
-    <div><label for="delivery">عنوان التسليم</label><input id="delivery" placeholder="إلى أين؟"></div>
-    <div>
-      <label for="vehicle">نوع المركبة</label>
-      <select id="vehicle">
-        <option value="">اختر نوع المركبة</option>
-        <option>ربع نقل</option><option>نصف نقل</option><option>فرداني</option><option>نقل ثقيل</option>
+    <div class="stat">طلبات النقل<strong id="statRequests">—</strong></div>
+    <div class="stat">حسابك<strong id="statAccount">زائر</strong></div>
+    <div class="stat">حالة الاتصال<strong id="statConnection">غير متصل</strong></div>
+  </div>
+
+  <div class="card">
+    <h2>كيف تعمل نقلة؟</h2>
+    <p>1. العميل يحدد مكان التحميل والتسليم ونوع الحمولة والمركبة.</p>
+    <p>2. يتم عرض الطلب للسائقين المناسبين.</p>
+    <p>3. السائق يراجع تفاصيل الطلب ويقرر قبوله.</p>
+    <p>4. تتم متابعة حالة الطلب من خلال المنصة وفق الإمكانيات المفعلة.</p>
+  </div>
+
+  <div class="notice">
+    نقلة منصة تنسيق وربط بين العميل والسائق، وليست شركة نقل تمتلك المركبات أو تتولى قيادة الشحنات بنفسها.
+  </div>
+</section>
+
+<section class="page" id="account">
+  <div class="card">
+    <h2>الحساب الشخصي</h2>
+    <div id="authMessage"></div>
+
+    <div id="authForms">
+      <h3>تسجيل الدخول</h3>
+      <label>البريد الإلكتروني</label>
+      <input id="loginEmail" type="email" placeholder="البريد الإلكتروني">
+      <label>كلمة المرور</label>
+      <input id="loginPassword" type="password" placeholder="كلمة المرور">
+      <button class="primary" onclick="login()">دخول</button>
+
+      <hr>
+
+      <h3>إنشاء حساب جديد</h3>
+      <label>الاسم بالكامل</label>
+      <input id="regName" placeholder="الاسم بالكامل">
+      <label>رقم الهاتف</label>
+      <input id="regPhone" type="tel" placeholder="رقم الهاتف">
+      <label>البريد الإلكتروني</label>
+      <input id="regEmail" type="email" placeholder="البريد الإلكتروني">
+      <label>كلمة المرور</label>
+      <input id="regPassword" type="password" placeholder="6 أحرف على الأقل">
+      <label>نوع الحساب</label>
+      <select id="regRole">
+        <option value="customer">عميل</option>
+        <option value="driver_pending">سائق - بانتظار الاعتماد</option>
       </select>
+
+      <div class="notice">
+        حساب السائق الجديد لا يصبح حساباً معتمداً بمجرد التسجيل.
+        يجب مراجعة بياناته واعتماده من الإدارة قبل استخدام صلاحيات السائق.
+      </div>
+
+      <div class="checkline">
+        <input type="checkbox" id="driverAgreement">
+        <span>أقر بأن بياناتي صحيحة، وألتزم بقواعد المنصة، وبأن قبول طلب النقل مسؤولية تتطلب التأكد من صلاحية المركبة والقدرة على تنفيذ الرحلة.</span>
+      </div>
+
+      <button class="gold" onclick="register()">إنشاء الحساب</button>
     </div>
-    <div><label for="load">وصف الحمولة ووزنها التقريبي</label><input id="load" placeholder="مثال: أثاث، حوالي 1 طن"></div>
-    <div>
-      <label for="temperature">هل تحتاج إلى تبريد؟</label>
-      <select id="temperature"><option value="no">لا</option><option value="yes">نعم، نقل مبرد</option></select>
+
+    <div id="profileBox" class="hidden">
+      <h3>بيانات حسابك</h3>
+      <div id="profileDetails"></div>
+      <button class="danger" onclick="logout()">تسجيل الخروج</button>
     </div>
-    <div><label for="customerPrice">السعر المقترح بالجنيه (اختياري)</label><input id="customerPrice" type="number" min="0" step="1"></div>
-    <div><label for="requestPhone">رقم للتواصل (اختياري)</label><input id="requestPhone" type="tel" placeholder="01xxxxxxxxx"></div>
-    <div><label for="requestNotes">ملاحظات</label><textarea id="requestNotes" placeholder="موعد التحميل، تفاصيل إضافية…"></textarea></div>
   </div>
-  <div class="actions">
-    <button id="routeBtn" class="secondary">احسب المسافة على الخريطة</button>
-    <button id="submitRequest" class="goldbtn">إرسال طلب النقل</button>
+</section>
+
+<section class="page" id="request">
+  <div class="card">
+    <h2>إنشاء طلب نقل جديد</h2>
+    <div id="requestMessage"></div>
+
+    <label>مكان التحميل</label>
+    <input id="pickup" placeholder="اكتب عنوان التحميل">
+
+    <label>مكان التسليم</label>
+    <input id="delivery" placeholder="اكتب عنوان التسليم">
+
+    <div class="map-buttons">
+      <button class="primary" onclick="findAddress('pickup')">تحديد التحميل على الخريطة</button>
+      <button class="primary" onclick="findAddress('delivery')">تحديد التسليم على الخريطة</button>
+      <button class="gold" onclick="calculateRoute()">حساب المسار</button>
+    </div>
+
+    <div id="map"></div>
+    <p class="muted" id="routeInfo">حدد العنوانين لحساب المسافة والمسار التقريبي.</p>
+
+    <label>نوع المركبة</label>
+    <select id="vehicle">
+      <option value="">اختر نوع المركبة</option>
+      <option>ربع نقل</option>
+      <option>نصف نقل</option>
+      <option>فرداني</option>
+      <option>نقل ثقيل</option>
+    </select>
+
+    <label>وصف الحمولة</label>
+    <input id="load" placeholder="مثال: مواد غذائية، أثاث، مواد بناء">
+
+    <label>هل تحتاج إلى نقل مبرد؟</label>
+    <select id="refrigerated">
+      <option value="no">لا</option>
+      <option value="yes">نعم - أحتاج مركبة مجهزة بالتبريد</option>
+    </select>
+
+    <label>درجة الحرارة المطلوبة إن وجدت</label>
+    <input id="temperature" placeholder="مثال: 4 درجات مئوية">
+
+    <label>السعر المقترح بالجنيه (اختياري)</label>
+    <input id="price" type="number" min="0" placeholder="اتركه فارغاً إذا لم تحدد السعر">
+
+    <label>رقم تواصل الطلب</label>
+    <input id="requestPhone" type="tel" placeholder="رقم الهاتف">
+
+    <label>ملاحظات إضافية</label>
+    <textarea id="notes" placeholder="أي تفاصيل مهمة عن الحمولة أو مواعيد التحميل"></textarea>
+
+    <div class="notice">
+      <strong>التزام العميل:</strong>
+      أتعهد بصحة بيانات الحمولة ومواقع التحميل والتسليم، والإفصاح عن طبيعة البضاعة ووزنها ومتطلبات نقلها.
+      وألتزم بعدم طلب نقل مواد ممنوعة أو مخالفة للقانون، وبالتعاون في إجراءات التسليم وإثبات الاستلام.
+      وأفهم أن السعر والموعد يتطلبان الاتفاق مع السائق، وأن دور نقلة هو التنسيق بين الأطراف وفق شروط المنصة.
+    </div>
+
+    <div class="checkline">
+      <input type="checkbox" id="customerAgreement">
+      <span>أوافق على الالتزامات السابقة وأؤكد صحة البيانات التي أدخلتها.</span>
+    </div>
+
+    <button class="gold" onclick="submitRequest()">إرسال طلب النقل</button>
   </div>
-  <p id="routeInfo" class="muted"></p>
-  <div class="notice">السعر النهائي يتحدد حسب المسافة والحمولة وفئة المركبة. إرسال الطلب لا يعني تأكيد الحجز أو قبول السعر.</div>
 </section>
 
-<section id="mapSection">
-  <h2>خريطة تحديد المواقع</h2>
-  <p class="muted">اضغط على الخريطة لتحديد التحميل ثم التسليم، ويمكنك تعديل العنوانين يدويًا.</p>
-  <div class="actions">
-    <button id="pickPickup" class="secondary">اختيار نقطة التحميل</button>
-    <button id="pickDelivery" class="secondary">اختيار نقطة التسليم</button>
-    <button id="clearMap" class="secondary">مسح النقاط والمسار</button>
+<section class="page" id="driver">
+  <div class="card">
+    <h2>الطلبات المتاحة للسائقين</h2>
+    <p class="muted">تظهر الطلبات المفتوحة للسائقين المعتمدين فقط.</p>
+    <div id="driverMessage"></div>
+    <div id="availableRequests">جاري تحميل الطلبات...</div>
   </div>
-  <div id="map"></div>
-  <p class="muted">الخريطة والمسارات تعتمد على خدمات خارجية وقد تتأثر بتوفر الإنترنت أو حدود الاستخدام.</p>
 </section>
 
-<section id="driver">
-  <h2>لوحة السائق</h2>
-  <p class="muted">تظهر الطلبات المتاحة بعد تسجيل الدخول بحساب سائق.</p>
-  <div id="driverOrders"></div>
+<section class="page" id="myOrders">
+  <div class="card">
+    <h2>طلباتي</h2>
+    <div id="myOrdersList">سجل الدخول لعرض طلباتك.</div>
+  </div>
 </section>
 
-<section id="myOrders">
-  <h2>طلباتي</h2>
-  <div id="customerOrders"></div>
+<section class="page" id="wallet">
+  <div class="card">
+    <h2>المحفظة</h2>
+    <p class="muted">الرصيد والحركات المعروضة تعتمد على البيانات المسجلة في قاعدة البيانات.</p>
+    <div class="stat">الرصيد الحالي<strong id="walletBalance">—</strong></div>
+    <h3>سجل الحركات</h3>
+    <div id="walletTransactions">لا توجد بيانات محفظة معروضة.</div>
+    <div class="notice">
+      عمليات شحن الرصيد وخصم عمولة المنصة 10% وتسجيل الحركات المالية يجب تنفيذها من جهة خادم آمنة.
+      هذه الواجهة لا تخصم أموالاً ولا تنفذ مدفوعات فعلية.
+    </div>
+  </div>
 </section>
 
-<section id="wallet">
-  <h2>المحفظة وسجل الحركات</h2>
-  <div id="walletInfo" class="card">سجّل الدخول لعرض بيانات المحفظة المتاحة.</div>
-  <div id="transactions"></div>
-  <p class="muted">الرصيد المعروض قراءة من Firebase فقط؛ لا يتم شحن أو خصم أموال حقيقي من هذه الصفحة.</p>
+<section class="page" id="admin">
+  <div class="card">
+    <h2>لوحة الإدارة</h2>
+    <div id="adminMessage">سجل الدخول بحساب الإدارة لعرض البيانات.</div>
+    <div id="adminPanel" class="hidden">
+      <div class="grid">
+        <div class="stat">إجمالي الطلبات<strong id="adminTotal">0</strong></div>
+        <div class="stat">الطلبات المفتوحة<strong id="adminOpen">0</strong></div>
+        <div class="stat">طلبات قيد التنفيذ<strong id="adminActive">0</strong></div>
+      </div>
+      <h3>إدارة الطلبات</h3>
+      <div id="adminRequests"></div>
+      <hr>
+      <h3>طلبات اعتماد السائقين</h3>
+      <div id="pendingDrivers"></div>
+    </div>
+  </div>
 </section>
 
-<section id="admin">
-  <h2>لوحة الإدارة</h2>
-  <p class="muted">تظهر للمسؤول المعتمد. يجب فرض الصلاحيات أيضًا من قواعد قاعدة البيانات.</p>
-  <div id="adminOrders"></div>
-</section>
 </main>
-<footer>نقلة | منصة لتنسيق نقل البضائع — جميع أنحاء مصر</foote
+
+<footer>
+  نقلة | Nakla — منصة تنسيق نقل البضائع
+  <br>جميع الحقوق محفوظة
+</footer>
+
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
-<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 
 <script>
-"use strict";
-
-/*
-  ضع هنا إعدادات تطبيق الويب الحقيقية من Firebase Console.
-  لا تستخدم بيانات تخمينية؛ انسخ كائن firebaseConfig من إعدادات تطبيق الويب.
-*/
+// =====================================
+// 1 - إعدادات Firebase
+// سنكمل القيم بعد إنهاء الكود
+// =====================================
 const firebaseConfig = {
   apiKey: "ضع_apiKey_هنا",
   authDomain: "nakla-46b65.firebaseapp.com",
@@ -182,60 +453,74 @@ const firebaseConfig = {
   appId: "ضع_appId_هنا"
 };
 
-firebase.initializeApp(firebaseConfig);
-const auth = firebase.auth();
-const db = firebase.firestore();
-
-const $ = id => document.getElementById(id);
+let app = null;
+let auth = null;
+let db = null;
 let currentUser = null;
 let currentProfile = null;
-let isAdmin = false;
+let firebaseReady = false;
 
-let map = null;
-let pickupMarker = null;
-let deliveryMarker = null;
-let routeLayer = null;
-let mapPickMode = "pickup";
-let pickupCoords = null;
-let deliveryCoords = null;
-let currentDistanceKm = null;
-let currentDurationMin = null;
-
-function showMessage(text, type="info") {
-  const el = $("message");
-  el.textContent = text;
-  el.style.display = "block";
-  el.style.background = type === "error" ? "#fde8e7" : type === "success" ? "#e6f4ea" : "#e8eef4";
-  el.style.color = type === "error" ? "#9b1c1c" : type === "success" ? "#17663a" : "#10243a";
-  window.scrollTo({top:0,behavior:"smooth"});
+function configIsReady(){
+  return firebaseConfig.apiKey !== "ضع_apiKey_هنا" &&
+         firebaseConfig.storageBucket !== "ضع_storageBucket_هنا" &&
+         firebaseConfig.messagingSenderId !== "ضع_messagingSenderId_هنا" &&
+         firebaseConfig.appId !== "ضع_appId_هنا";
 }
 
-function safeText(value) {
-  return String(value ?? "").replace(/[&<>"']/g, ch => ({
-    "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"
-  }[ch]));
-}
+function initFirebase(){
+  if(!configIsReady()){
+    showMessage("authMessage","إعداد Firebase لم يُستكمل بعد. سنضع بيانات المشروع بعد إنهاء الكود.","notice");
+    return;
+  }
+  try{
+    app = firebase.initializeApp(firebaseConfig);
+    auth = firebase.auth();
+    db = firebase.firestore();
+    firebaseReady = true;
 
-function money(value) {
-  const n = Number(value);
-  return Number.isFinite(n) ? n.toLocaleString("ar-EG") + " ج.م" : "غير محدد";
-}
+    auth.onAuthStateChanged(async user=>{
+      currentUser = user || null;
+      currentProfile = null;
 
-function dateText(value) {
-  try {
-    if (!value) return "—";
-    const date = value.toDate ? value.toDate() : new Date(value);
-    return date.toLocaleString("ar-EG");
-  } catch {
-    return "—";
+      if(user){
+        await loadProfile();
+      }else{
+        renderAccount();
+      }
+      updateHeader();
+      refreshAll();
+    });
+  }catch(error){
+    console.error(error);
+    showMessage("authMessage","تعذر تشغيل Firebase: "+error.message,"error");
   }
 }
 
-function statusText(status) {
-  const labels = {
-    available:"متاح للسائقين",
-    assigned:"تم إسناد السائق",
-    accepted:"قبله السائق",
+// =====================================
+// 2 - أدوات عامة
+// =====================================
+function $(id){return document.getElementById(id)}
+
+function showMessage(id,message,type="notice"){
+  const el=$(id);
+  if(el) el.innerHTML='<div class="'+type+'">'+safeText(message)+'</div>';
+}
+
+function safeText(value){
+  return String(value ?? "").replace(/[&<>"']/g,char=>({
+    "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#039;"
+  }[char]));
+}
+
+function money(value){
+  const number=Number(value);
+  return Number.isFinite(number) ? number.toLocaleString("ar-EG")+" جنيه" : "غير محدد";
+}
+
+function statusText(status){
+  const labels={
+    open:"متاح للسائقين",
+    accepted:"تم قبول الطلب",
     in_progress:"قيد التنفيذ",
     delivered:"تم التسليم",
     cancelled:"ملغي"
@@ -243,552 +528,183 @@ function statusText(status) {
   return labels[status] || status || "غير محدد";
 }
 
-function requireLogin(role) {
-  if (!currentUser) {
-    showMessage("سجّل الدخول أولاً.", "error");
-    return false;
-  }
-  if (role && currentProfile?.role !== role && !isAdmin) {
-    showMessage(role === "driver" ? "هذه الخاصية متاحة لحساب السائق." : "هذه الخاصية متاحة لحساب العميل.", "error");
-    return false;
-  }
-  return true;
+function showPage(page){
+  document.querySelectorAll(".page").forEach(el=>el.classList.remove("active"));
+  document.querySelectorAll("nav button").forEach(el=>el.classList.remove("active"));
+
+  const target=$(page);
+  if(target) target.classList.add("active");
+
+  const navButton=document.querySelector('nav button[data-page="'+page+'"]');
+  if(navButton) navButton.classList.add("active");
+
+  if(page==="request") setTimeout(initMap,200);
+  if(page==="driver") loadAvailableRequests();
+  if(page==="myOrders") loadMyOrders();
+  if(page==="wallet") loadWallet();
+  if(page==="admin") loadAdmin();
 }
 
-/* إعداد الخريطة */
-function initMap() {
-  map = L.map("map").setView([26.8206,30.8025], 6);
-
-  L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
-    maxZoom:19,
-    attribution:'&copy; OpenStreetMap'
-  }).addTo(map);
-
-  map.on("click", async event => {
-    const coords = {lat:event.latlng.lat, lng:event.latlng.lng};
-
-    if (mapPickMode === "pickup") {
-      pickupCoords = coords;
-      if (pickupMarker) map.removeLayer(pickupMarker);
-      pickupMarker = L.marker([coords.lat,coords.lng]).addTo(map)
-        .bindPopup("نقطة التحميل").openPopup();
-      $("pickup").value = await reverseGeocode(coords);
-    } else {
-      deliveryCoords = coords;
-      if (deliveryMarker) map.removeLayer(deliveryMarker);
-      deliveryMarker = L.marker([coords.lat,coords.lng]).addTo(map)
-        .bindPopup("نقطة التسليم").openPopup();
-      $("delivery").value = await reverseGeocode(coords);
-    }
-
-    clearRouteOnly();
-  });
-}
-
-async function reverseGeocode(coords) {
-  try {
-    const url = `https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat=${coords.lat}&lon=${coords.lng}`;
-    const response = await fetch(url);
-    if (!response.ok) throw new Error("تعذر تحويل الموقع إلى عنوان");
-    const data = await response.json();
-    return data.display_name || `${coords.lat.toFixed(5)}, ${coords.lng.toFixed(5)}`;
-  } catch {
-    return `${coords.lat.toFixed(5)}, ${coords.lng.toFixed(5)}`;
-  }
-}
-
-async function geocodeAddress(address) {
-  const url = "https://nominatim.openstreetmap.org/search?format=jsonv2&limit=1&q=" + encodeURIComponent(address);
-  const response = await fetch(url);
-  if (!response.ok) throw new Error("تعذر البحث عن العنوان");
-  const results = await response.json();
-  if (!results.length) throw new Error("لم يتم العثور على العنوان: " + address);
-  return {lat:Number(results[0].lat),lng:Number(results[0].lon)};
-}
-
-async function resolveCoords() {
-  if (!pickupCoords) {
-    const value = $("pickup").value.trim();
-    if (!value) throw new Error("اكتب عنوان التحميل أو حدده من الخريطة.");
-    pickupCoords = await geocodeAddress(value);
-  }
-
-  if (!deliveryCoords) {
-    const value = $("delivery").value.trim();
-    if (!value) throw new Error("اكتب عنوان التسليم أو حدده من الخريطة.");
-    deliveryCoords = await geocodeAddress(value);
-  }
-
-  return {pickup:pickupCoords,delivery:deliveryCoords};
-}
-
-function clearRouteOnly() {
-  if (routeLayer) map.removeLayer(routeLayer);
-  routeLayer = null;
-  currentDistanceKm = null;
-  currentDurationMin = null;
-  $("routeInfo").textContent = "";
-}
-
-async function calculateRoute() {
-  const coords = await resolveCoords();
-  const url = `https://router.project-osrm.org/route/v1/driving/${coords.pickup.lng},${coords.pickup.lat};${coords.delivery.lng},${coords.delivery.lat}?overview=full&geometries=geojson`;
-  const response = await fetch(url);
-  if (!response.ok) throw new Error("تعذر حساب المسار الآن.");
-
-  const data = await response.json();
-  if (data.code !== "Ok" || !data.routes?.length) {
-    throw new Error("لم يتم العثور على مسار قيادة.");
-  }
-
-  const route = data.routes[0];
-  currentDistanceKm = route.distance / 1000;
-  currentDurationMin = route.duration / 60;
-
-  if (routeLayer) map.removeLayer(routeLayer);
-  routeLayer = L.geoJSON(route.geometry, {
-    style:{color:"#d6a62c",weight:5,opacity:.9}
-  }).addTo(map);
-
-  map.fitBounds(routeLayer.getBounds(),{padding:[20,20]});
-  $("routeInfo").textContent =
-    `المسافة التقريبية: ${currentDistanceKm.toFixed(1)} كم — زمن القيادة التقريبي: ${Math.round(currentDurationMin)} دقيقة.`;
-}
-
-function clearMap() {
-  if (pickupMarker) map.removeLayer(pickupMarker);
-  if (deliveryMarker) map.removeLayer(deliveryMarker);
-
-  pickupMarker = deliveryMarker = null;
-  pickupCoords = deliveryCoords = null;
-  clearRouteOnly();
-
-  $("pickup").value = "";
-  $("delivery").value = "";
-}
-
-$("pickPickup").addEventListener("click", () => {
-  mapPickMode = "pickup";
-  showMessage("اضغط على الخريطة لتحديد نقطة التحميل.");
+document.querySelectorAll("nav button").forEach(button=>{
+  button.addEventListener("click",()=>showPage(button.dataset.page));
 });
 
-$("pickDelivery").addEventListener("click", () => {
-  mapPickMode = "delivery";
-  showMessage("اضغط على الخريطة لتحديد نقطة التسليم.");
-});
-
-$("clearMap").addEventListener("click", clearMap);
-
-$("routeBtn").addEventListener("click", async () => {
-  try {
-    await calculateRoute();
-    showMessage("تم حساب المسافة التقريبية.", "success");
-  } catch(error) {
-    showMessage(error.message, "error");
-  }
-});
-
-$("pickup").addEventListener("input", () => {
-  pickupCoords = null;
-  clearRouteOnly();
-});
-
-$("delivery").addEventListener("input", () => {
-  deliveryCoords = null;
-  clearRouteOnly();
-});
-
-/* الحسابات وتسجيل الدخول */
-async function createProfile(user, role, name, phone) {
-  const profile = {
-    uid:user.uid,
-    email:user.email || "",
-    name:name.trim(),
-    phone:phone.trim(),
-    role,
-    createdAt:firebase.firestore.FieldValue.serverTimestamp()
-  };
-
-  await db.collection("users").doc(user.uid).set(profile,{merge:true});
-}
-
-async function checkAdmin(user) {
-  if (!user) return false;
-
-  try {
-    const doc = await db.collection("admins").doc(user.uid).get();
-    return doc.exists && doc.data()?.active !== false;
-  } catch {
-    return false;
-  }
-}
-
-async function loadProfile(user) {
-  if (!user) {
-    currentProfile = null;
-    isAdmin = false;
+// =====================================
+// 3 - الحسابات
+// =====================================
+async function register(){
+  if(!firebaseReady){
+    showMessage("authMessage","إعداد Firebase غير مكتمل حتى الآن.","error");
     return;
   }
 
-  const doc = await db.collection("users").doc(user.uid).get();
-  currentProfile = doc.exists ? doc.data() : null;
-  isAdmin = await checkAdmin(user);
-}
+  const name=$("regName").value.trim();
+  const phone=$("regPhone").value.trim();
+  const email=$("regEmail").value.trim();
+  const password=$("regPassword").value;
+  const role=$("regRole").value;
+  const agreed=$("driverAgreement").checked;
 
-function renderAuth() {
-  if (!currentUser) {
-    $("userInfo").classList.add("hidden");
-    $("loginBtn").classList.remove("hidden");
-    $("signupBtn").classList.remove("hidden");
-    $("logoutBtn").classList.add("hidden");
-    $("authPanel").classList.remove("hidden");
+  if(!name || !phone || !email || !password){
+    showMessage("authMessage","أكمل جميع البيانات المطلوبة.","error");
+    return;
+  }
+  if(password.length<6){
+    showMessage("authMessage","كلمة المرور يجب ألا تقل عن 6 أحرف.","error");
+    return;
+  }
+  if(!agreed){
+    showMessage("authMessage","يجب الموافقة على الالتزامات قبل إنشاء الحساب.","error");
     return;
   }
 
-  $("authPanel").classList.add("hidden");
-  $("userInfo").classList.remove("hidden");
-  $("loginBtn").classList.add("hidden");
-  $("signupBtn").classList.add("hidden");
-  $("logoutBtn").classList.remove("hidden");
+  try{
+    const credential=await auth.createUserWithEmailAndPassword(email,password);
+    const uid=credential.user.uid;
 
-  const role = isAdmin ? "مسؤول" :
-    currentProfile?.role === "driver" ? "سائق" : "عميل";
-
-  $("userInfo").innerHTML =
-    `<strong>مرحبًا ${safeText(currentProfile?.name || currentUser.email)}</strong><br>
-     <span class="muted">${safeText(currentUser.email)} — نوع الحساب: ${role}</span>`;
-}
-
-$("loginBtn").addEventListener("click", async () => {
-  try {
-    await auth.signInWithEmailAndPassword(
-      $("authEmail").value.trim(),
-      $("authPassword").value
-    );
-    showMessage("تم تسجيل الدخول.", "success");
-  } catch(error) {
-    showMessage(error.message, "error");
-  }
-});
-
-$("signupBtn").addEventListener("click", async () => {
-  const email = $("authEmail").value.trim();
-  const password = $("authPassword").value;
-  const name = $("authName").value.trim();
-  const phone = $("authPhone").value.trim();
-  const role = $("authRole").value;
-
-  if (!name || !phone || !email || password.length < 6) {
-    showMessage("اكتب الاسم والهاتف والبريد، واجعل كلمة المرور 6 أحرف على الأقل.", "error");
-    return;
-  }
-
-  try {
-    const credential = await auth.createUserWithEmailAndPassword(email,password);
-    await createProfile(credential.user,role,name,phone);
-    showMessage("تم إنشاء الحساب.", "success");
-  } catch(error) {
-    showMessage(error.message, "error");
-  }
-});
-
-$("logoutBtn").addEventListener("click", () => auth.signOut());
-
-auth.onAuthStateChanged(async user => {
-  currentUser = user;
-
-  try {
-    await loadProfile(user);
-    renderAuth();
-    await refreshPanels();
-  } catch(error) {
-    showMessage("تعذر تحميل بيانات الحساب. راجع صلاحيات Firebase.", "error");
-  }
-});
-
-/* إنشاء طلب النقل */
-$("submitRequest").addEventListener("click", async () => {
-  if (!requireLogin("customer")) return;
-
-  const pickup = $("pickup").value.trim();
-  const delivery = $("delivery").value.trim();
-  const vehicle = $("vehicle").value;
-  const load = $("load").value.trim();
-
-  if (!pickup || !delivery || !vehicle || !load) {
-    showMessage("أكمل عنوان التحميل والتسليم ونوع المركبة ووصف الحمولة.", "error");
-    return;
-  }
-
-  try {
-    const coords = await resolveCoords();
-    const priceValue = $("customerPrice").value.trim();
-    const price = priceValue ? Number(priceValue) : null;
-
-    if (priceValue && (!Number.isFinite(price) || price < 0)) {
-      throw new Error("السعر المقترح غير صحيح.");
-    }
-
-    const doc = {
-      customerId:currentUser.uid,
-      customerName:currentProfile?.name || "",
-      customerEmail:currentUser.email || "",
-      customerPhone:$("requestPhone").value.trim(),
-      pickup,
-      delivery,
-      pickupCoords,
-      deliveryCoords,
-      vehicle,
-      load,
-      temperatureRequired:$("temperature").value === "yes",
-      proposedPrice:price,
-      notes:$("requestNotes").value.trim(),
-      distanceKm:currentDistanceKm,
-      durationMin:currentDurationMin,
-      status:"available",
-      driverId:null,
-      createdAt:firebase.firestore.FieldValue.serverTimestamp(),
-      updatedAt:firebase.firestore.FieldValue.serverTimestamp()
+    const profile={
+      uid,
+      name,
+      phone,
+      email,
+      role,
+      approved:role==="customer",
+      createdAt:firebase.firestore.FieldValue.serverTimestamp()
     };
 
-    await db.collection("requests").add(doc);
+    await db.collection("users").doc(uid).set(profile);
+    currentUser=credential.user;
+    currentProfile=profile;
 
-    $("requestNotes").value = "";
-    $("load").value = "";
-    $("customerPrice").value = "";
-
-    showMessage("تم تسجيل الطلب. انتظر مراجعة الطلب وتواصل السائقين.", "success");
-    await refreshPanels();ج
-  } catch(error) {
-    showMessage(error.message || "تعذر تسجيل الطلب.", "error");
-  }
-});</script>
-           <script>
-/* عرض الطلبات */
-function requestCard(id,data,actions="") {
-  const price = data.proposedPrice == null ? "لم يحدد" : money(data.proposedPrice);
-
-  return `<div class="card">
-    <h3>طلب نقل <span class="status">${safeText(statusText(data.status))}</span></h3>
-    <p><strong>من:</strong> ${safeText(data.pickup)}</p>
-    <p><strong>إلى:</strong> ${safeText(data.delivery)}</p>
-    <p><strong>المركبة:</strong> ${safeText(data.vehicle)} — <strong>الحمولة:</strong> ${safeText(data.load)}</p>
-    <p><strong>التبريد:</strong> ${data.temperatureRequired ? "مطلوب" : "غير مطلوب"} — <strong>السعر المقترح:</strong> ${price}</p>
-    <p class="muted">المسافة التقريبية: ${data.distanceKm ? Number(data.distanceKm).toFixed(1)+" كم" : "غير محسوبة"} — تاريخ الطلب: ${dateText(data.createdAt)}</p>
-    ${actions}
-  </div>`;
-}
-
-async function loadCustomerOrders() {
-  $("customerOrders").innerHTML = "";
-
-  if (!currentUser || currentProfile?.role !== "customer") {
-    $("customerOrders").innerHTML = '<p class="muted">سجّل الدخول بحساب عميل لعرض طلباتك.</p>';
-    return;
-  }
-
-  const snap = await db.collection("requests")
-    .where("customerId","==",currentUser.uid).get();
-
-  if (snap.empty) {
-    $("customerOrders").innerHTML = '<p class="muted">لا توجد طلبات حتى الآن.</p>';
-    return;
-  }
-
-  snap.forEach(doc => {
-    $("customerOrders").insertAdjacentHTML(
-      "beforeend",
-      requestCard(doc.id,doc.data())
+    showMessage("authMessage",
+      role==="driver_pending"
+      ?"تم إنشاء حسابك. حساب السائق بانتظار مراجعة الإدارة."
+      :"تم إنشاء حساب العميل بنجاح.",
+      "success"
     );
-  });
+    renderAccount();
+    updateHeader();
+  }catch(error){
+    showMessage("authMessage",firebaseError(error),"error");
+  }
 }
 
-async function loadDriverOrders() {
-  $("driverOrders").innerHTML = "";
-
-  if (!currentUser || currentProfile?.role !== "driver") {
-    $("driverOrders").innerHTML = '<p class="muted">سجّل الدخول بحساب سائق لعرض الطلبات المتاحة.</p>';
+async function login(){
+  if(!firebaseReady){
+    showMessage("authMessage","إعداد Firebase غير مكتمل حتى الآن.","error");
     return;
   }
+  const email=$("loginEmail").value.trim();
+  const password=$("loginPassword").value;
 
-  const snap = await db.collection("requests")
-    .where("status","==","available").get();
-
-  if (snap.empty) {
-    $("driverOrders").innerHTML = '<p class="muted">لا توجد طلبات متاحة حاليًا.</p>';
-    return;
-  }
-
-  snap.forEach(doc => {
-    const html = requestCard(
-      doc.id,
-      doc.data(),
-      `<div class="actions"><button data-accept="${safeText(doc.id)}">طلب قبول الرحلة</button></div>`
-    );
-    $("driverOrders").insertAdjacentHTML("beforeend",html);
-  });
-
-  $("driverOrders").querySelectorAll("[data-accept]").forEach(btn => {
-    btn.addEventListener("click",() => driverAccept(btn.dataset.accept));
-  });
-}
-
-async function driverAccept(requestId) {
-  if (!requireLogin("driver")) return;
-
-  try {
-    const ref = db.collection("requests").doc(requestId);
-
-    await db.runTransaction(async transaction => {
-      const snap = await transaction.get(ref);
-
-      if (!snap.exists) throw new Error("الطلب غير موجود.");
-      if (snap.data().status !== "available") throw new Error("الطلب لم يعد متاحًا.");
-
-      transaction.update(ref,{
-        status:"accepted",
-        driverId:currentUser.uid,
-        driverName:currentProfile?.name || "",
-        updatedAt:firebase.firestore.FieldValue.serverTimestamp()
-      });
-    });
-
-    showMessage("تم إرسال قبولك للرحلة. تابع حالة الطلب.", "success");
-    await refreshPanels();
-  } catch(error) {
-    showMessage(error.message, "error");
+  try{
+    await auth.signInWithEmailAndPassword(email,password);
+    showMessage("authMessage","تم تسجيل الدخول.","success");
+  }catch(error){
+    showMessage("authMessage",firebaseError(error),"error");
   }
 }
 
-/* لوحة الإدارة */
-async function loadAdminOrders() {
-  $("adminOrders").innerHTML = "";
-
-  if (!currentUser || !isAdmin) {
-    $("adminOrders").innerHTML = '<p class="muted">هذه اللوحة متاحة للمسؤول المعتمد فقط.</p>';
-    return;
-  }
-
-  const snap = await db.collection("requests").get();
-
-  if (snap.empty) {
-    $("adminOrders").innerHTML = '<p class="muted">لا توجد طلبات.</p>';
-    return;
-  }
-
-  snap.forEach(doc => {
-    const data = doc.data();
-
-    const html = requestCard(doc.id,data,`
-      <div class="grid">
-        <div>
-          <label>تغيير الحالة</label>
-          <select data-status="${safeText(doc.id)}">
-            ${["available","assigned","accepted","in_progress","delivered","cancelled"].map(s =>
-              `<option value="${s}" ${data.status===s?"selected":""}>${statusText(s)}</option>`
-            ).join("")}
-          </select>
-        </div>
-        <div>
-          <label>إسناد إلى معرّف سائق (UID)</label>
-          <input data-driver="${safeText(doc.id)}" value="${safeText(data.driverId||"")}" placeholder="UID السائق">
-        </div>
-      </div>
-      <div class="actions"><button data-save="${safeText(doc.id)}">حفظ تحديث الإدارة</button></div>
-    `);
-
-    $("adminOrders").insertAdjacentHTML("beforeend",html);
-  });
-
-  $("adminOrders").querySelectorAll("[data-save]").forEach(btn => {
-    btn.addEventListener("click",() => adminUpdateRequest(btn.dataset.save));
-  });
+async function logout(){
+  if(auth) await auth.signOut();
+  currentUser=null;
+  currentProfile=null;
+  renderAccount();
+  updateHeader();
+  refreshAll();
 }
 
-async function adminUpdateRequest(id) {
-  if (!isAdmin) {
-    showMessage("غير مصرح لك.", "error");
-    return;
-  }
-
-  const status = $("adminOrders").querySelector(`[data-status="${id}"]`).value;
-  const driverId = $("adminOrders").querySelector(`[data-driver="${id}"]`).value.trim();
-
-  try {
-    await db.collection("requests").doc(id).update({
-      status,
-      driverId:driverId || null,
-      updatedAt:firebase.firestore.FieldValue.serverTimestamp()
-    });
-
-    showMessage("تم تحديث الطلب.", "success");
-    await refreshPanels();
-  } catch(error) {
-    showMessage(error.message, "error");
-  }
+function firebaseError(error){
+  const messages={
+    "auth/invalid-email":"البريد الإلكتروني غير صحيح.",
+    "auth/user-not-found":"الحساب غير موجود.",
+    "auth/wrong-password":"كلمة المرور غير صحيحة.",
+    "auth/email-already-in-use":"هذا البريد مسجل بالفعل.",
+    "auth/weak-password":"كلمة المرور ضعيفة.",
+    "auth/invalid-credential":"بيانات الدخول غير صحيحة."
+  };
+  return messages[error.code] || error.message || "حدث خطأ غير معروف.";
 }
 
-/* المحفظة وسجل الحركات — عرض فقط */
-async function loadWallet() {
-  $("walletInfo").textContent = "سجّل الدخول لعرض بيانات المحفظة المتاحة.";
-  $("transactions").innerHTML = "";
-
-  if (!currentUser) return;
-
-  try {
-    const snap = await db.collection("wallets").doc(currentUser.uid).get();
-
-    if (!snap.exists) {
-      $("walletInfo").textContent = "لا توجد محفظة مسجلة لهذا الحساب.";
-    } else {
-      const data = snap.data();
-      $("walletInfo").innerHTML =
-        `<strong>الرصيد المسجل:</strong> ${money(data.balance)}<br>
-         <span class="muted">هذه قراءة للرصيد المسجل في Firebase فقط.</span>`;
-    }
-
-    const tx = await db.collection("transactions")
-      .where("userId","==",currentUser.uid).get();
-
-    if (tx.empty) {
-      $("transactions").innerHTML = '<p class="muted">لا توجد حركات مسجلة.</p>';
-    } else {
-      tx.forEach(doc => {
-        const data = doc.data();
-
-        $("transactions").insertAdjacentHTML("beforeend",`
-          <div class="card">
-            <strong>${safeText(data.description || data.type || "حركة محفظة")}</strong>
-            <p>${money(data.amount)} — ${safeText(data.status || "مسجلة")}</p>
-            <p class="muted">${dateText(data.createdAt)}</p>
-          </div>
-        `);
-      });
-    }
-  } catch(error) {
-    $("walletInfo").textContent = "تعذر قراءة بيانات المحفظة. راجع صلاحيات Firestore.";
-  }
-}
-
-async function refreshPanels() {
-  try {
-    await Promise.all([
-      loadCustomerOrders(),
-      loadDriverOrders(),
-      loadAdminOrders(),
-      loadWallet()
-    ]);
-  } catch(error) {
+async function loadProfile(){
+  if(!currentUser || !db) return;
+  try{
+    const doc=await db.collection("users").doc(currentUser.uid).get();
+    currentProfile=doc.exists?doc.data():null;
+    renderAccount();
+  }catch(error){
     console.error(error);
+    renderAccount();
   }
 }
 
-window.addEventListener("focus",() => {
-  if (currentUser) refreshPanels();
-});
+function renderAccount(){
+  const forms=$("authForms");
+  const box=$("profileBox");
 
-/* تشغيل الخريطة */
-initMap();
-</script>
-</body>
-</html>                                                                            
+  if(currentUser){
+    forms.classList.add("hidden");
+    box.classList.remove("hidden");
+    const p=currentProfile || {};
+    $("profileDetails").innerHTML=`
+      <p><strong>الاسم:</strong> ${safeText(p.name || currentUser.email)}</p>
+      <p><strong>الهاتف:</strong> ${safeText(p.phone || "غير مسجل")}</p>
+      <p><strong>البريد:</strong> ${safeText(currentUser.email)}</p>
+      <p><strong>نوع الحساب:</strong> ${safeText(p.role || "غير محدد")}</p>
+      <p><strong>الاعتماد:</strong> ${p.approved===true?"معتمد":"غير معتمد"}</p>
+    `;
+  }else{
+    forms.classList.remove("hidden");
+    box.classList.add("hidden");
+  }
+}
+
+function updateHeader(){
+  $("headerUser").textContent=currentUser
+    ? "مرحباً "+((currentProfile && currentProfile.name)||currentUser.email)
+    : "مرحباً بك في نقلة";
+  $("statAccount").textContent=currentUser?"مسجل":"زائر";
+  $("statConnection").textContent=firebaseReady?"متصل بالخدمة":"بانتظار الإعداد";
+}
+
+// =====================================
+// 4 - الخريطة والعناوين
+// =====================================
+let map=null;
+let pickupMarker=null;
+let deliveryMarker=null;
+let routeLayer=null;
+let pickupCoords=null;
+let deliveryCoords=null;
+let selectingPoint="pickup";
+
+function initMap(){
+  if(map || !$("map") || !window.L) return;
+
+  map=L.map("map").setView([26.8206,30.8025],6);
+
+  L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png",{
+    maxZoom:19,
+    attribution:"© OpenStreetMap"
+  }).addTo(map);
+  
