@@ -1,9 +1,13 @@
+
 <!DOCTYPE html>
 <html lang="ar" dir="rtl">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>نقلة | منصة نقل البضائع الذكية</title>
+
+<link rel="stylesheet"
+ href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
 
 <style>
 *{box-sizing:border-box}
@@ -130,6 +134,13 @@ footer{
  text-align:center;
  margin:15px 0;
 }
+#nakla-map{
+ width:100%;
+ height:400px;
+ border-radius:12px;
+ margin:20px 0;
+ z-index:1;
+}
 </style>
 </head>
 
@@ -144,6 +155,7 @@ footer{
  <a href="#home">الرئيسية</a>
  <a href="#services">خدماتنا</a>
  <a href="#vehicles">المركبات</a>
+ <a href="#map-section">الخريطة</a>
  <a href="#request">اطلب نقلة</a>
  <a href="#drivers">انضم كسائق</a>
  <a href="#about">عن نقلة</a>
@@ -175,12 +187,12 @@ footer{
 
   <div class="card">
    <h3>❄️ النقل المبرد</h3>
-   <p>إمكانية طلب مركبات مبردة وتحديد درجة الحرارة المطلوبة للشحنة.</p>
+   <p>إمكانية طلب مركبات مبردة وتحديد درجة الحرارة المطلوبة.</p>
   </div>
 
   <div class="card">
    <h3>🤝 شبكة السائقين</h3>
-   <p>فرصة للسائقين للانضمام إلى شبكة نقلة واستقبال طلبات النقل.</p>
+   <p>فرصة للسائقين للانضمام إلى شبكة نقلة واستقبال الطلبات.</p>
   </div>
  </div>
 </section>
@@ -211,8 +223,21 @@ footer{
  </div>
 
  <p class="note">
-  تتوفر خدمة النقل المبرد داخل فئات المركبات القادرة على التبريد
-  وفق درجة الحرارة المطلوبة للشحنة.
+  تتوفر خدمة النقل المبرد داخل فئات المركبات القادرة على التبريد.
+ </p>
+</section>
+
+<!-- خريطة نقلة -->
+<section class="container" id="map-section">
+ <h2>خريطة نقلة</h2>
+ <p class="note">
+  خريطة تفاعلية لمصر تساعدك على استعراض المواقع والطرق.
+ </p>
+
+ <div id="nakla-map"></div>
+
+ <p class="note">
+  يمكنك تحريك الخريطة والتكبير والتصغير واستعراض المواقع.
  </p>
 </section>
 
@@ -261,7 +286,6 @@ footer{
   <p class="note">
    سيتم فتح واتساب لإرسال بيانات طلبك إلى فريق نقلة.
   </p>
-
  </form>
 </section>
 
@@ -298,7 +322,6 @@ footer{
    placeholder="بيانات إضافية عن السيارة أو السائق"></textarea>
 
   <button type="submit">إرسال طلب الانضمام</button>
-
  </form>
 </section>
 
@@ -310,7 +333,7 @@ footer{
   من خلال ربط أصحاب الشحنات بوسائل النقل المختلفة،
   وتنظيم الطلبات وتسهيل التواصل ومتابعة جودة الخدمة.
   <br>
-  نبدأ عملنا في محافظة المنوفية، ثم نتوسع إلى القليوبية والغربية.
+  خدمات نقلة متاحة في جميع أنحاء جمهورية مصر العربية.
  </p>
 </section>
 
@@ -321,8 +344,9 @@ footer{
  <p>نقلة — بضاعتك في الطريق الصحيح</p>
 </footer>
 
-<script>
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 
+<script>
 const NAKLA_WHATSAPP = "201094011509";
 
 function toggleTemperature(){
@@ -401,10 +425,21 @@ function openWhatsApp(message){
 
  window.open(url, "_blank");
 }
-<div id="nakla-map" style="width:100%;height:400px;border-radius:12px;margin:20px 0;">
-</div>
+
+/* تشغيل خريطة نقلة */
+const naklaMap = L.map("nakla-map").setView([26.8206, 30.8025], 6);
+
+L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
+ attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>',
+ maxZoom: 19
+}).addTo(naklaMap);
+
+L.marker([30.0444, 31.2357])
+ .addTo(naklaMap)
+ .bindPopup("القاهرة - مصر");
+
 </script>
 
 </body>
- </html>
+   </html>
  
