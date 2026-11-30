@@ -4,10 +4,10 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#101d35">
 <title>نقلة | منصة نقل البضائع الذكية</title>
 
-<link rel="stylesheet"
- href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
 
 <style>
 *{box-sizing:border-box}
@@ -24,29 +24,21 @@ header{
  padding:20px 15px;
  text-align:center;
 }
-.logo{
- font-size:38px;
- font-weight:bold;
- color:#d9b45b;
-}
+.logo{font-size:40px;font-weight:bold;color:#d9b45b}
 header p{margin:8px 0;color:#eee}
 nav{
  display:flex;
  justify-content:center;
- gap:18px;
+ gap:17px;
  flex-wrap:wrap;
  padding:15px;
  background:#172944;
 }
-nav a{
- color:white;
- text-decoration:none;
- font-size:14px;
-}
+nav a{color:white;text-decoration:none;font-size:14px}
 nav a:hover{color:#d9b45b}
 .hero{
  text-align:center;
- padding:60px 18px;
+ padding:55px 18px;
  background:linear-gradient(135deg,#14243e,#263f60);
  color:white;
 }
@@ -61,17 +53,11 @@ nav a:hover{color:#d9b45b}
  text-decoration:none;
  font-weight:bold;
  margin-top:12px;
+ border:0;
+ cursor:pointer;
 }
-.container{
- max-width:1050px;
- margin:auto;
- padding:30px 16px;
-}
-h2{
- text-align:center;
- color:#172944;
- margin-bottom:25px;
-}
+.container{max-width:1050px;margin:auto;padding:30px 16px}
+h2{text-align:center;color:#172944;margin-bottom:25px}
 .cards{
  display:grid;
  grid-template-columns:repeat(auto-fit,minmax(210px,1fr));
@@ -89,7 +75,7 @@ form{
  background:white;
  padding:22px;
  border-radius:12px;
- max-width:650px;
+ max-width:700px;
  margin:25px auto;
  box-shadow:0 3px 12px #00000010;
 }
@@ -115,12 +101,30 @@ button{
  font-family:inherit;
 }
 button:hover{background:#263f60}
-.note{
- text-align:center;
- color:#657084;
- line-height:2;
+button:disabled{opacity:.6;cursor:wait}
+.note{text-align:center;color:#657084;line-height:2}
+.hidden{display:none!important}
+.section-title{color:#bd9742;text-align:center;margin:18px 0}
+#nakla-map{
+ width:100%;
+ height:400px;
+ border-radius:12px;
+ margin:20px 0;
+ z-index:1;
 }
-.hidden{display:none}
+.map-buttons{
+ display:grid;
+ grid-template-columns:repeat(2,minmax(0,1fr));
+ gap:10px;
+}
+.map-buttons button{font-size:14px}
+.result{
+ background:#edf1f7;
+ padding:14px;
+ border-radius:8px;
+ line-height:2;
+ margin:12px 0;
+}
 footer{
  background:#101d35;
  color:white;
@@ -129,18 +133,7 @@ footer{
  margin-top:35px;
  line-height:2;
 }
-.section-title{
- color:#bd9742;
- text-align:center;
- margin:15px 0;
-}
-#nakla-map{
- width:100%;
- height:400px;
- border-radius:12px;
- margin:20px 0;
- z-index:1;
-}
+.small{font-size:12px;color:#68758a;line-height:1.8}
 </style>
 </head>
 
@@ -164,97 +157,101 @@ footer{
 <section class="hero" id="home">
  <h1>بضاعتك في الطريق الصحيح</h1>
  <p>
-  نربط أصحاب البضائع بالسائقين ومركبات النقل المناسبة
-  <br>
-  بسهولة وشفافية وسرعة.
+ نربط أصحاب البضائع بالسائقين ومركبات النقل المناسبة
+ <br>بسهولة وشفافية في جميع أنحاء مصر.
  </p>
  <a class="btn" href="#request">اطلب سيارة الآن</a>
 </section>
 
 <section class="container" id="services">
  <h2>خدمات منصة نقلة</h2>
-
  <div class="cards">
   <div class="card">
    <h3>🚚 نقل البضائع</h3>
    <p>ربط أصحاب البضائع بالسائقين ومركبات النقل المناسبة.</p>
   </div>
-
   <div class="card">
    <h3>📦 طلبات الشحن</h3>
    <p>تسجيل بيانات الشحنة ومكان التحميل والتسليم.</p>
   </div>
-
   <div class="card">
    <h3>❄️ النقل المبرد</h3>
-   <p>إمكانية طلب مركبات مبردة وتحديد درجة الحرارة المطلوبة.</p>
+   <p>إمكانية طلب مركبات مبردة وتحديد درجة الحرارة.</p>
   </div>
-
   <div class="card">
    <h3>🤝 شبكة السائقين</h3>
-   <p>فرصة للسائقين للانضمام إلى شبكة نقلة واستقبال الطلبات.</p>
+   <p>استقبال طلبات انضمام السائقين إلى شبكة نقلة.</p>
   </div>
  </div>
 </section>
 
 <section class="container" id="vehicles">
  <h2>مركبات النقل المتاحة</h2>
-
  <div class="cards">
-  <div class="card">
-   <h3>ربع نقل</h3>
-   <p>لنقل الشحنات والبضائع الصغيرة والمتوسطة.</p>
-  </div>
-
-  <div class="card">
-   <h3>نصف نقل</h3>
-   <p>لنقل البضائع ذات الأحجام المتوسطة.</p>
-  </div>
-
-  <div class="card">
-   <h3>فرداني</h3>
-   <p>لنقل الشحنات والأحمال المناسبة لهذه الفئة.</p>
-  </div>
-
-  <div class="card">
-   <h3>نقل ثقيل</h3>
-   <p>لنقل الأحمال الكبيرة والشحنات الثقيلة.</p>
-  </div>
+  <div class="card"><h3>ربع نقل</h3><p>للشحنات الصغيرة والمتوسطة.</p></div>
+  <div class="card"><h3>نصف نقل</h3><p>للبضائع ذات الأحجام المتوسطة.</p></div>
+  <div class="card"><h3>فرداني</h3><p>للأحمال المناسبة لهذه الفئة.</p></div>
+  <div class="card"><h3>نقل ثقيل</h3><p>للشحنات والأحمال الكبيرة.</p></div>
  </div>
-
- <p class="note">
-  تتوفر خدمة النقل المبرد داخل فئات المركبات القادرة على التبريد.
- </p>
+ <p class="note">النقل المبرد متاح داخل فئات المركبات القادرة على التبريد.</p>
 </section>
 
 <!-- خريطة نقلة -->
 <section class="container" id="map-section">
  <h2>خريطة نقلة</h2>
  <p class="note">
-  خريطة تفاعلية لمصر تساعدك على استعراض المواقع والطرق.
+ حدد مكان التحميل والتسليم على الخريطة أو اكتب العناوين في نموذج الطلب.
  </p>
 
  <div id="nakla-map"></div>
 
- <p class="note">
-  يمكنك تحريك الخريطة والتكبير والتصغير واستعراض المواقع.
+ <div class="map-buttons">
+  <button type="button" onclick="selectMapPoint('pickup')">
+   تحديد مكان التحميل
+  </button>
+  <button type="button" onclick="selectMapPoint('delivery')">
+   تحديد مكان التسليم
+  </button>
+  <button type="button" onclick="calculateRoute()">
+   حساب المسافة والمسار
+  </button>
+  <button type="button" onclick="resetMap()">
+   إعادة ضبط الخريطة
+  </button>
+ </div>
+
+ <div class="result" id="routeResult">
+ لم يتم تحديد مسار الرحلة بعد.
+ </div>
+ <p class="note" id="mapMessage">
+ اختر نوع النقطة ثم اضغط على موقعها في الخريطة.
+ </p>
+ <p class="small">
+ تعتمد الخريطة والبحث عن العناوين وحساب المسارات على خدمات OpenStreetMap وOSRM الخارجية.
  </p>
 </section>
 
 <section class="container" id="request">
  <h2>طلب نقل جديد</h2>
 
- <form onsubmit="sendRequest(event)">
-
+ <form id="requestForm" onsubmit="sendRequest(event)">
   <h3 class="section-title">بيانات صاحب الشحنة</h3>
 
   <input id="customer" placeholder="اسم صاحب البضاعة" required>
-
   <input id="phone" type="tel" placeholder="رقم الهاتف" required>
 
-  <input id="pickup" placeholder="مكان تحميل البضاعة" required>
+  <h3 class="section-title">بيانات الرحلة</h3>
 
-  <input id="delivery" placeholder="مكان تسليم البضاعة" required>
+  <input id="pickup" placeholder="مكان تحميل البضاعة - المحافظة والمنطقة" required>
+  <input id="delivery" placeholder="مكان تسليم البضاعة - المحافظة والمنطقة" required>
+
+  <button type="button" onclick="calculateRoute()">
+   حساب مسافة الرحلة من العناوين
+  </button>
+
+  <div class="result" id="distanceResult">
+   المسافة: لم يتم حسابها بعد.
+  </div>
 
   <h3 class="section-title">بيانات الشحنة</h3>
 
@@ -266,6 +263,9 @@ footer{
    <option>نقل ثقيل</option>
   </select>
 
+  <input id="weight" type="number" min="1" placeholder="وزن الحمولة بالكيلو جرام" required>
+  <input id="cargo" placeholder="نوع البضاعة" required>
+
   <select id="cooling" onchange="toggleTemperature()" required>
    <option value="">هل تحتاج الشحنة إلى نقل مبرد؟</option>
    <option value="نعم">نعم</option>
@@ -273,33 +273,31 @@ footer{
   </select>
 
   <div id="temperatureBox" class="hidden">
-   <label>درجة الحرارة المطلوبة للشحنة:</label>
-   <input id="temperature" type="text"
-    placeholder="مثال: من 2 إلى 8 درجات مئوية">
+   <label for="temperature">درجة الحرارة المطلوبة:</label>
+   <input id="temperature" placeholder="مثال: من 2 إلى 8 درجات مئوية">
   </div>
 
-  <textarea id="details"
-   placeholder="وصف البضاعة والوزن وأي تفاصيل إضافية"></textarea>
+  <textarea id="details" placeholder="تفاصيل إضافية عن الشحنة والحمولة"></textarea>
+
+  <div class="result">
+   يتم تحديد السعر وفق المسافة والحمولة ونوع المركبة وجدول التسعير المعتمد في نقلة.
+   <br>
+   لا يتم اعتماد سعر تلقائي قبل إعداد جدول الأسعار.
+  </div>
 
   <button type="submit">إرسال طلب النقل عبر واتساب</button>
-
-  <p class="note">
-   سيتم فتح واتساب لإرسال بيانات طلبك إلى فريق نقلة.
-  </p>
+  <p class="note">سيتم فتح واتساب لإرسال بيانات طلبك.</p>
  </form>
 </section>
 
 <section class="container" id="drivers">
  <h2>انضم إلى شبكة سائقي نقلة</h2>
-
  <p class="note">
-  نرحب بأصحاب السيارات والسائقين الراغبين في العمل معنا.
+ نرحب بأصحاب السيارات والسائقين الراغبين في الانضمام من جميع أنحاء مصر.
  </p>
 
- <form onsubmit="sendDriver(event)">
-
+ <form id="driverForm" onsubmit="sendDriver(event)">
   <input id="driverName" placeholder="اسم السائق" required>
-
   <input id="driverPhone" type="tel" placeholder="رقم الهاتف" required>
 
   <select id="driverVehicle" required>
@@ -317,23 +315,24 @@ footer{
   </select>
 
   <input id="driverLocation" placeholder="المحافظة ومكان العمل" required>
+  <input id="vehicleNumber" placeholder="رقم السيارة">
 
-  <textarea id="driverDetails"
-   placeholder="بيانات إضافية عن السيارة أو السائق"></textarea>
+  <textarea id="driverDetails" placeholder="تفاصيل إضافية عن السائق والسيارة"></textarea>
 
-  <button type="submit">إرسال طلب الانضمام</button>
+  <button type="submit">إرسال طلب الانضمام عبر واتساب</button>
  </form>
 </section>
 
 <section class="container" id="about">
  <h2>من نحن</h2>
-
  <p class="note">
-  نقلة منصة رقمية تهدف إلى تطوير خدمات نقل البضائع،
-  من خلال ربط أصحاب الشحنات بوسائل النقل المختلفة،
-  وتنظيم الطلبات وتسهيل التواصل ومتابعة جودة الخدمة.
-  <br>
-  خدمات نقلة متاحة في جميع أنحاء جمهورية مصر العربية.
+ نقلة منصة رقمية تهدف إلى تطوير خدمات نقل البضائع،
+ من خلال ربط أصحاب الشحنات بوسائل النقل المختلفة،
+ وتنظيم الطلبات وتسهيل التواصل ومتابعة جودة الخدمة.
+ <br>
+ نقلة منصة تنسيق ووساطة رقمية وليست الناقل الفعلي للبضائع.
+ <br>
+ خدمات نقلة متاحة في جميع أنحاء جمهورية مصر العربية.
  </p>
 </section>
 
@@ -347,8 +346,263 @@ footer{
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 
 <script>
+"use strict";
+
+/* بيانات نقلة */
 const NAKLA_WHATSAPP = "201094011509";
 
+/* عناصر الخريطة */
+const naklaMap = L.map("nakla-map").setView(
+ [26.8206,30.8025],6
+);
+
+L.tileLayer(
+ "https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png",
+ {
+  attribution:'&copy; OpenStreetMap contributors',
+  maxZoom:19
+ }
+).addTo(naklaMap);
+
+let selectedPoint = null;
+let pickupCoords = null;
+let deliveryCoords = null;
+let pickupMarker = null;
+let deliveryMarker = null;
+let routeLine = null;
+let routeDistance = null;
+let routeDuration = null;
+
+/* تحديد نوع النقطة */
+function selectMapPoint(type){
+ selectedPoint = type;
+ document.getElementById("mapMessage").textContent =
+  type === "pickup"
+  ? "اضغط على الخريطة لتحديد مكان التحميل."
+  : "اضغط على الخريطة لتحديد مكان التسليم.";
+}
+
+/* اختيار المواقع من الخريطة */
+naklaMap.on("click",async function(e){
+ if(!selectedPoint){
+  document.getElementById("mapMessage").textContent =
+   "اضغط أولاً على تحديد مكان التحميل أو التسليم.";
+  return;
+ }
+
+ const type = selectedPoint;
+ const coords = [e.latlng.lat,e.latlng.lng];
+ selectedPoint = null;
+
+ if(type === "pickup"){
+  pickupCoords = coords;
+  if(pickupMarker) naklaMap.removeLayer(pickupMarker);
+  pickupMarker = L.marker(coords).addTo(naklaMap)
+   .bindPopup("مكان التحميل").openPopup();
+ }else{
+  deliveryCoords = coords;
+  if(deliveryMarker) naklaMap.removeLayer(deliveryMarker);
+  deliveryMarker = L.marker(coords).addTo(naklaMap)
+   .bindPopup("مكان التسليم").openPopup();
+ }
+
+ document.getElementById("mapMessage").textContent =
+  "جارٍ التعرف على العنوان...";
+
+ const address = await reverseGeocode(coords);
+
+ if(address){
+  document.getElementById(
+   type === "pickup" ? "pickup" : "delivery"
+  ).value = address;
+ }
+
+ document.getElementById("mapMessage").textContent =
+  "تم تحديد " +
+  (type === "pickup" ? "مكان التحميل" : "مكان التسليم") +
+  ". حدد النقطة الأخرى أو احسب المسار.";
+
+ if(pickupCoords && deliveryCoords){
+  calculateRoute();
+ }
+});
+
+/* تحويل الإحداثيات إلى عنوان */
+async function reverseGeocode(coords){
+ try{
+  const url =
+   "https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat=" +
+   coords[0] + "&lon=" + coords[1];
+
+  const response = await fetch(url);
+  if(!response.ok) return "";
+
+  const data = await response.json();
+  return data.display_name || "";
+ }catch(error){
+  console.error(error);
+  return "";
+ }
+}
+
+/* تحويل العنوان إلى إحداثيات */
+async function geocodeAddress(address){
+ const url =
+  "https://nominatim.openstreetmap.org/search?format=json&limit=1&q=" +
+  encodeURIComponent(address + ", Egypt");
+
+ const response = await fetch(url);
+ if(!response.ok) throw new Error("تعذر الاتصال بخدمة البحث عن العناوين.");
+
+ const results = await response.json();
+ if(!results.length) throw new Error("لم يتم العثور على العنوان: " + address);
+
+ return [
+  Number(results[0].lat),
+  Number(results[0].lon)
+ ];
+}
+
+/* الحصول على الإحداثيات من الخريطة أو العناوين */
+async function getRoutePoints(){
+ const pickupText = document.getElementById("pickup").value.trim();
+ const deliveryText = document.getElementById("delivery").value.trim();
+
+ if(!pickupCoords){
+  if(!pickupText) throw new Error("حدد مكان التحميل أولاً.");
+  pickupCoords = await geocodeAddress(pickupText);
+  if(pickupMarker) naklaMap.removeLayer(pickupMarker);
+  pickupMarker = L.marker(pickupCoords).addTo(naklaMap)
+   .bindPopup("مكان التحميل");
+ }
+
+ if(!deliveryCoords){
+  if(!deliveryText) throw new Error("حدد مكان التسليم أولاً.");
+  deliveryCoords = await geocodeAddress(deliveryText);
+  if(deliveryMarker) naklaMap.removeLayer(deliveryMarker);
+  deliveryMarker = L.marker(deliveryCoords).addTo(naklaMap)
+   .bindPopup("مكان التسليم");
+ }
+
+}
+
+/* حساب المسافة ورسم الطريق */
+async function calculateRoute(){
+ const result = document.getElementById("routeResult");
+ const distanceResult = document.getElementById("distanceResult");
+
+ result.textContent = "جارٍ تحديد المواقع وحساب الطريق...";
+ distanceResult.textContent = "جارٍ حساب المسافة...";
+
+ try{
+  await getRoutePoints();
+
+  const start =
+   pickupCoords[1] + "," + pickupCoords[0];
+  const end =
+   deliveryCoords[1] + "," + deliveryCoords[0];
+
+  const url =
+   "https://router.project-osrm.org/route/v1/driving/" +
+   start + ";" + end +
+   "?overview=full&geometries=geojson";
+
+  const response = await fetch(url);
+  if(!response.ok) throw new Error("تعذر الاتصال بخدمة حساب الطرق.");
+
+  const data = await response.json();
+
+  if(data.code !== "Ok" || !data.routes.length){
+   throw new Error("لم يتم العثور على مسار قيادة مناسب.");
+  }
+
+  const route = data.routes[0];
+
+  routeDistance = route.distance / 1000;
+  routeDuration = route.duration / 60;
+
+  if(routeLine) naklaMap.removeLayer(routeLine);
+
+  const routePoints = route.geometry.coordinates.map(
+   point => [point[1],point[0]]
+  );
+
+  routeLine = L.polyline(routePoints,{
+   color:"#bd9742",
+   weight:5,
+   opacity:.9
+  }).addTo(naklaMap);
+
+  naklaMap.fitBounds(routeLine.getBounds(),{padding:[30,30]});
+
+  const distanceText = routeDistance.toFixed(1);
+  const hours = Math.floor(routeDuration / 60);
+  const minutes = Math.round(routeDuration % 60);
+
+  const durationText =
+   hours + " ساعة و" + minutes + " دقيقة تقريباً";
+
+  result.textContent =
+   "مسافة الطريق: " + distanceText +
+   " كم | زمن القيادة التقديري: " + durationText;
+
+  distanceResult.textContent =
+   "المسافة المحسوبة: " + distanceText + " كم";
+
+  document.getElementById("mapMessage").textContent =
+   "تم رسم المسار بنجاح.";
+
+ }catch(error){
+  result.textContent = error.message;
+  distanceResult.textContent = error.message;
+  document.getElementById("mapMessage").textContent =
+   "تعذر حساب المسار. راجع العناوين أو حاول مرة أخرى.";
+ }
+}
+
+/* إعادة ضبط الخريطة */
+function resetMap(){
+ if(pickupMarker) naklaMap.removeLayer(pickupMarker);
+ if(deliveryMarker) naklaMap.removeLayer(deliveryMarker);
+ if(routeLine) naklaMap.removeLayer(routeLine);
+
+ pickupMarker = null;
+ deliveryMarker = null;
+ routeLine = null;
+ pickupCoords = null;
+ deliveryCoords = null;
+ routeDistance = null;
+ routeDuration = null;
+ selectedPoint = null;
+
+ document.getElementById("pickup").value = "";
+ document.getElementById("delivery").value = "";
+ document.getElementById("routeResult").textContent =
+  "لم يتم تحديد مسار الرحلة بعد.";
+ document.getElementById("distanceResult").textContent =
+  "المسافة: لم يتم حسابها بعد.";
+ document.getElementById("mapMessage").textContent =
+  "تمت إعادة ضبط الخريطة.";
+
+ naklaMap.setView([26.8206,30.8025],6);
+}
+
+/* عند تعديل العناوين يلغى الموقع السابق */
+document.getElementById("pickup").addEventListener("input",function(){
+ pickupCoords = null;
+ if(pickupMarker){naklaMap.removeLayer(pickupMarker);pickupMarker=null;}
+ if(routeLine){naklaMap.removeLayer(routeLine);routeLine=null;}
+ routeDistance = null;
+});
+
+document.getElementById("delivery").addEventListener("input",function(){
+ deliveryCoords = null;
+ if(deliveryMarker){naklaMap.removeLayer(deliveryMarker);deliveryMarker=null;}
+ if(routeLine){naklaMap.removeLayer(routeLine);routeLine=null;}
+ routeDistance = null;
+});
+
+/* النقل المبرد */
 function toggleTemperature(){
  const cooling = document.getElementById("cooling").value;
  const box = document.getElementById("temperatureBox");
@@ -364,6 +618,16 @@ function toggleTemperature(){
  }
 }
 
+/* فتح واتساب */
+function openWhatsApp(message){
+ const url =
+  "https://wa.me/" + NAKLA_WHATSAPP +
+  "?text=" + encodeURIComponent(message);
+
+ window.location.href = url;
+}
+
+/* إرسال طلب العميل */
 function sendRequest(e){
  e.preventDefault();
 
@@ -372,6 +636,8 @@ function sendRequest(e){
  const pickup = document.getElementById("pickup").value.trim();
  const delivery = document.getElementById("delivery").value.trim();
  const vehicle = document.getElementById("vehicle").value;
+ const weight = document.getElementById("weight").value;
+ const cargo = document.getElementById("cargo").value.trim();
  const cooling = document.getElementById("cooling").value;
  const temperature = document.getElementById("temperature").value.trim();
  const details = document.getElementById("details").value.trim();
@@ -382,20 +648,25 @@ function sendRequest(e){
  }
 
  const message =
- "طلب نقل جديد من منصة نقلة\n\n" +
- "اسم العميل: " + customer + "\n" +
- "رقم الهاتف: " + phone + "\n" +
- "مكان التحميل: " + pickup + "\n" +
- "مكان التسليم: " + delivery + "\n" +
- "نوع المركبة: " + vehicle + "\n" +
- "النقل المبرد: " + cooling + "\n" +
- "درجة الحرارة المطلوبة: " +
- (cooling === "نعم" ? temperature : "غير مطلوب") + "\n" +
- "تفاصيل الشحنة: " + details;
+  "طلب نقل جديد من منصة نقلة\n\n" +
+  "اسم العميل: " + customer + "\n" +
+  "رقم الهاتف: " + phone + "\n" +
+  "مكان التحميل: " + pickup + "\n" +
+  "مكان التسليم: " + delivery + "\n" +
+  "نوع المركبة: " + vehicle + "\n" +
+  "وزن الحمولة: " + weight + " كجم\n" +
+  "نوع البضاعة: " + cargo + "\n" +
+  "النقل المبرد: " + cooling + "\n" +
+  "درجة الحرارة: " +
+  (cooling === "نعم" ? temperature : "غير مطلوب") + "\n" +
+  "المسافة المحسوبة: " +
+  (routeDistance !== null ? routeDistance.toFixed(1) + " كم" : "لم تحسب") + "\n" +
+  "تفاصيل إضافية: " + details;
 
  openWhatsApp(message);
 }
 
+/* تسجيل السائق */
 function sendDriver(e){
  e.preventDefault();
 
@@ -404,42 +675,29 @@ function sendDriver(e){
  const vehicle = document.getElementById("driverVehicle").value;
  const cooling = document.getElementById("driverCooling").value;
  const location = document.getElementById("driverLocation").value.trim();
+ const vehicleNumber = document.getElementById("vehicleNumber").value.trim();
  const details = document.getElementById("driverDetails").value.trim();
 
  const message =
- "طلب انضمام سائق جديد إلى نقلة\n\n" +
- "اسم السائق: " + name + "\n" +
- "رقم الهاتف: " + phone + "\n" +
- "نوع السيارة: " + vehicle + "\n" +
- "السيارة مجهزة للتبريد: " + cooling + "\n" +
- "مكان العمل: " + location + "\n" +
- "تفاصيل إضافية: " + details;
+  "طلب انضمام سائق جديد إلى نقلة\n\n" +
+  "اسم السائق: " + name + "\n" +
+  "رقم الهاتف: " + phone + "\n" +
+  "نوع السيارة: " + vehicle + "\n" +
+  "السيارة مجهزة للتبريد: " + cooling + "\n" +
+  "مكان العمل: " + location + "\n" +
+  "رقم السيارة: " + vehicleNumber + "\n" +
+  "تفاصيل إضافية: " + details;
 
  openWhatsApp(message);
 }
 
-function openWhatsApp(message){
- const url =
- "https://wa.me/" + NAKLA_WHATSAPP +
- "?text=" + encodeURIComponent(message);
-
- window.open(url, "_blank");
-}
-
-/* تشغيل خريطة نقلة */
-const naklaMap = L.map("nakla-map").setView([26.8206, 30.8025], 6);
-
-L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
- attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>',
- maxZoom: 19
-}).addTo(naklaMap);
-
-L.marker([30.0444, 31.2357])
- .addTo(naklaMap)
- .bindPopup("القاهرة - مصر");
+/* ضبط حجم الخريطة */
+setTimeout(function(){
+ naklaMap.invalidateSize();
+},500);
 
 </script>
 
 </body>
-   </html>
+ </html>
  
