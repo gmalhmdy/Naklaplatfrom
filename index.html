@@ -1,703 +1,794 @@
-
 <!DOCTYPE html>
 <html lang="ar" dir="rtl">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<meta name="theme-color" content="#101d35">
-<title>نقلة | منصة نقل البضائع الذكية</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>نقلة | منصة نقل البضائع</title>
 
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
 
 <style>
+:root{--navy:#10243a;--blue:#173b5e;--gold:#e5b547;--bg:#f3f6fa}
 *{box-sizing:border-box}
-html{scroll-behavior:smooth}
-body{
- margin:0;
- font-family:Tahoma,Arial,sans-serif;
- background:#f4f6fa;
- color:#17243b;
-}
-header{
- background:#101d35;
- color:white;
- padding:20px 15px;
- text-align:center;
-}
-.logo{font-size:40px;font-weight:bold;color:#d9b45b}
-header p{margin:8px 0;color:#eee}
-nav{
- display:flex;
- justify-content:center;
- gap:17px;
- flex-wrap:wrap;
- padding:15px;
- background:#172944;
-}
-nav a{color:white;text-decoration:none;font-size:14px}
-nav a:hover{color:#d9b45b}
-.hero{
- text-align:center;
- padding:55px 18px;
- background:linear-gradient(135deg,#14243e,#263f60);
- color:white;
-}
-.hero h1{font-size:30px;margin:0 0 15px}
-.hero p{line-height:2}
-.btn{
- display:inline-block;
- background:#d9b45b;
- color:#15233b;
- padding:13px 25px;
- border-radius:7px;
- text-decoration:none;
- font-weight:bold;
- margin-top:12px;
- border:0;
- cursor:pointer;
-}
-.container{max-width:1050px;margin:auto;padding:30px 16px}
-h2{text-align:center;color:#172944;margin-bottom:25px}
-.cards{
- display:grid;
- grid-template-columns:repeat(auto-fit,minmax(210px,1fr));
- gap:16px;
-}
-.card{
- background:white;
- padding:22px;
- border-radius:12px;
- box-shadow:0 3px 12px #00000010;
- text-align:center;
-}
-.card h3{color:#bd9742}
-form{
- background:white;
- padding:22px;
- border-radius:12px;
- max-width:700px;
- margin:25px auto;
- box-shadow:0 3px 12px #00000010;
-}
-input,select,textarea{
- width:100%;
- padding:13px;
- margin:9px 0;
- border:1px solid #ccd2dc;
- border-radius:7px;
- font-size:15px;
- font-family:inherit;
-}
-textarea{min-height:90px;resize:vertical}
-button{
- width:100%;
- padding:14px;
- background:#172944;
- color:white;
- border:0;
- border-radius:7px;
- font-size:16px;
- cursor:pointer;
- font-family:inherit;
-}
-button:hover{background:#263f60}
-button:disabled{opacity:.6;cursor:wait}
-.note{text-align:center;color:#657084;line-height:2}
+body{margin:0;font-family:Tahoma,Arial,sans-serif;background:var(--bg);color:#182536}
+header{background:var(--navy);color:#fff;padding:15px 4%;display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.brand{font-size:25px;font-weight:bold;color:var(--gold)}
+nav{display:flex;gap:8px;flex-wrap:wrap}
+nav a{color:#fff;text-decoration:none;padding:8px 10px;border-radius:8px}
+nav a:hover{background:#ffffff20}
+main{max-width:1100px;margin:auto;padding:18px}
+section{background:#fff;border-radius:14px;padding:18px;margin:16px 0;box-shadow:0 3px 14px #10243a0c}
+h1,h2,h3{color:var(--navy);margin-top:0}
+.hero{background:linear-gradient(120deg,#10243a,#1c4a70);color:#fff;padding:32px 22px;border-radius:16px}
+.hero h1{color:#fff;font-size:30px}
+.gold{color:var(--gold)}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:12px}
+label{display:block;font-weight:bold;margin:12px 0 6px}
+input,select,textarea{width:100%;padding:12px;border:1px solid #cbd5e1;border-radius:9px;font:inherit;background:#fff}
+textarea{min-height:75px;resize:vertical}
+button,.btn{border:0;border-radius:9px;padding:12px 16px;background:var(--blue);color:#fff;font:inherit;cursor:pointer}
+button:hover,.btn:hover{filter:brightness(1.12)}
+button.goldbtn{background:var(--gold);color:#172536;font-weight:bold}
+button.secondary{background:#e8eef4;color:var(--navy)}
+button:disabled{opacity:.55;cursor:not-allowed}
+.actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}
+.muted{color:#667085;font-size:13px}
+.status{padding:5px 9px;border-radius:20px;background:#e8eef4;display:inline-block;font-size:12px}
+.notice{padding:12px;border-radius:9px;background:#fff8df;color:#705300;margin:12px 0}
 .hidden{display:none!important}
-.section-title{color:#bd9742;text-align:center;margin:18px 0}
-#nakla-map{
- width:100%;
- height:400px;
- border-radius:12px;
- margin:20px 0;
- z-index:1;
-}
-.map-buttons{
- display:grid;
- grid-template-columns:repeat(2,minmax(0,1fr));
- gap:10px;
-}
-.map-buttons button{font-size:14px}
-.result{
- background:#edf1f7;
- padding:14px;
- border-radius:8px;
- line-height:2;
- margin:12px 0;
-}
-footer{
- background:#101d35;
- color:white;
- text-align:center;
- padding:25px;
- margin-top:35px;
- line-height:2;
-}
-.small{font-size:12px;color:#68758a;line-height:1.8}
+.card{border:1px solid #e4e9ef;border-radius:12px;padding:14px;margin:10px 0}
+#map{height:340px;border-radius:12px;margin-top:12px}
+footer{text-align:center;padding:22px;color:#667085}
+#message{position:sticky;top:0;z-index:1000;padding:10px;text-align:center;background:#e8eef4;display:none}
+@media(max-width:600px){main{padding:10px}section{padding:14px}.hero h1{font-size:24px}header{padding:12px}}
 </style>
 </head>
-
 <body>
 
+<div id="message"></div>
 <header>
- <div class="logo">نقلة</div>
- <p>منصة ذكية لنقل البضائع والشحن</p>
+  <div class="brand">نقلة <span class="gold">| Nakla</span></div>
+  <nav>
+    <a href="#home">الرئيسية</a>
+    <a href="#request">اطلب نقلة</a>
+    <a href="#mapSection">الخريطة</a>
+    <a href="#account">حسابي</a>
+    <a href="#admin">الإدارة</a>
+  </nav>
 </header>
 
-<nav>
- <a href="#home">الرئيسية</a>
- <a href="#services">خدماتنا</a>
- <a href="#vehicles">المركبات</a>
- <a href="#map-section">الخريطة</a>
- <a href="#request">اطلب نقلة</a>
- <a href="#drivers">انضم كسائق</a>
- <a href="#about">عن نقلة</a>
-</nav>
-
-<section class="hero" id="home">
- <h1>بضاعتك في الطريق الصحيح</h1>
- <p>
- نربط أصحاب البضائع بالسائقين ومركبات النقل المناسبة
- <br>بسهولة وشفافية في جميع أنحاء مصر.
- </p>
- <a class="btn" href="#request">اطلب سيارة الآن</a>
+<main>
+<section id="home" class="hero">
+  <h1>نقلة… طريق أسهل لنقل بضاعتك</h1>
+  <p>منصة لتنسيق طلبات نقل البضائع بين العملاء والسائقين في جميع أنحاء مصر.</p>
+  <p class="muted" style="color:#d5e0ea">نقلة منصة تنسيق ووساطة، وليست شركة نقل أو مالكًا للمركبات.</p>
+  <div class="actions">
+    <a class="btn goldbtn" href="#request" style="text-decoration:none">اطلب نقل بضائع</a>
+    <a class="btn" href="#account" style="text-decoration:none">دخول العملاء والسائقين</a>
+  </div>
 </section>
 
-<section class="container" id="services">
- <h2>خدمات منصة نقلة</h2>
- <div class="cards">
-  <div class="card">
-   <h3>🚚 نقل البضائع</h3>
-   <p>ربط أصحاب البضائع بالسائقين ومركبات النقل المناسبة.</p>
+<section id="account">
+  <h2>الحساب</h2>
+  <div id="authPanel">
+    <div class="grid">
+      <div><label for="authEmail">البريد الإلكتروني</label><input id="authEmail" type="email" autocomplete="email"></div>
+      <div><label for="authPassword">كلمة المرور</label><input id="authPassword" type="password" autocomplete="current-password"></div>
+      <div><label for="authName">الاسم (لإنشاء حساب)</label><input id="authName" placeholder="الاسم بالكامل"></div>
+      <div><label for="authPhone">رقم الهاتف (لإنشاء حساب)</label><input id="authPhone" type="tel" placeholder="01xxxxxxxxx"></div>
+      <div>
+        <label for="authRole">نوع الحساب الجديد</label>
+        <select id="authRole">
+          <option value="customer">عميل</option>
+          <option value="driver">سائق</option>
+        </select>
+      </div>
+    </div>
+    <div class="actions">
+      <button id="loginBtn">تسجيل الدخول</button>
+      <button id="signupBtn" class="goldbtn">إنشاء حساب</button>
+      <button id="logoutBtn" class="secondary hidden">تسجيل الخروج</button>
+    </div>
+    <p class="muted">حساب المسؤول لا يتم إنشاؤه من هنا؛ يضاف من Firebase بواسطة المسؤول المخوّل.</p>
   </div>
-  <div class="card">
-   <h3>📦 طلبات الشحن</h3>
-   <p>تسجيل بيانات الشحنة ومكان التحميل والتسليم.</p>
-  </div>
-  <div class="card">
-   <h3>❄️ النقل المبرد</h3>
-   <p>إمكانية طلب مركبات مبردة وتحديد درجة الحرارة.</p>
-  </div>
-  <div class="card">
-   <h3>🤝 شبكة السائقين</h3>
-   <p>استقبال طلبات انضمام السائقين إلى شبكة نقلة.</p>
-  </div>
- </div>
+  <div id="userInfo" class="card hidden"></div>
 </section>
 
-<section class="container" id="vehicles">
- <h2>مركبات النقل المتاحة</h2>
- <div class="cards">
-  <div class="card"><h3>ربع نقل</h3><p>للشحنات الصغيرة والمتوسطة.</p></div>
-  <div class="card"><h3>نصف نقل</h3><p>للبضائع ذات الأحجام المتوسطة.</p></div>
-  <div class="card"><h3>فرداني</h3><p>للأحمال المناسبة لهذه الفئة.</p></div>
-  <div class="card"><h3>نقل ثقيل</h3><p>للشحنات والأحمال الكبيرة.</p></div>
- </div>
- <p class="note">النقل المبرد متاح داخل فئات المركبات القادرة على التبريد.</p>
-</section>
-
-<!-- خريطة نقلة -->
-<section class="container" id="map-section">
- <h2>خريطة نقلة</h2>
- <p class="note">
- حدد مكان التحميل والتسليم على الخريطة أو اكتب العناوين في نموذج الطلب.
- </p>
-
- <div id="nakla-map"></div>
-
- <div class="map-buttons">
-  <button type="button" onclick="selectMapPoint('pickup')">
-   تحديد مكان التحميل
-  </button>
-  <button type="button" onclick="selectMapPoint('delivery')">
-   تحديد مكان التسليم
-  </button>
-  <button type="button" onclick="calculateRoute()">
-   حساب المسافة والمسار
-  </button>
-  <button type="button" onclick="resetMap()">
-   إعادة ضبط الخريطة
-  </button>
- </div>
-
- <div class="result" id="routeResult">
- لم يتم تحديد مسار الرحلة بعد.
- </div>
- <p class="note" id="mapMessage">
- اختر نوع النقطة ثم اضغط على موقعها في الخريطة.
- </p>
- <p class="small">
- تعتمد الخريطة والبحث عن العناوين وحساب المسارات على خدمات OpenStreetMap وOSRM الخارجية.
- </p>
-</section>
-
-<section class="container" id="request">
- <h2>طلب نقل جديد</h2>
-
- <form id="requestForm" onsubmit="sendRequest(event)">
-  <h3 class="section-title">بيانات صاحب الشحنة</h3>
-
-  <input id="customer" placeholder="اسم صاحب البضاعة" required>
-  <input id="phone" type="tel" placeholder="رقم الهاتف" required>
-
-  <h3 class="section-title">بيانات الرحلة</h3>
-
-  <input id="pickup" placeholder="مكان تحميل البضاعة - المحافظة والمنطقة" required>
-  <input id="delivery" placeholder="مكان تسليم البضاعة - المحافظة والمنطقة" required>
-
-  <button type="button" onclick="calculateRoute()">
-   حساب مسافة الرحلة من العناوين
-  </button>
-
-  <div class="result" id="distanceResult">
-   المسافة: لم يتم حسابها بعد.
+<section id="request">
+  <h2>طلب نقل جديد</h2>
+  <p class="muted">سجّل الدخول كعميل أولاً. حدّد نقطتي التحميل والتسليم من الخريطة أو اكتب العنوانين.</p>
+  <div class="grid">
+    <div><label for="pickup">عنوان التحميل</label><input id="pickup" placeholder="من أين؟"></div>
+    <div><label for="delivery">عنوان التسليم</label><input id="delivery" placeholder="إلى أين؟"></div>
+    <div>
+      <label for="vehicle">نوع المركبة</label>
+      <select id="vehicle">
+        <option value="">اختر نوع المركبة</option>
+        <option>ربع نقل</option><option>نصف نقل</option><option>فرداني</option><option>نقل ثقيل</option>
+      </select>
+    </div>
+    <div><label for="load">وصف الحمولة ووزنها التقريبي</label><input id="load" placeholder="مثال: أثاث، حوالي 1 طن"></div>
+    <div>
+      <label for="temperature">هل تحتاج إلى تبريد؟</label>
+      <select id="temperature"><option value="no">لا</option><option value="yes">نعم، نقل مبرد</option></select>
+    </div>
+    <div><label for="customerPrice">السعر المقترح بالجنيه (اختياري)</label><input id="customerPrice" type="number" min="0" step="1"></div>
+    <div><label for="requestPhone">رقم للتواصل (اختياري)</label><input id="requestPhone" type="tel" placeholder="01xxxxxxxxx"></div>
+    <div><label for="requestNotes">ملاحظات</label><textarea id="requestNotes" placeholder="موعد التحميل، تفاصيل إضافية…"></textarea></div>
   </div>
-
-  <h3 class="section-title">بيانات الشحنة</h3>
-
-  <select id="vehicle" required>
-   <option value="">اختر نوع السيارة</option>
-   <option>ربع نقل</option>
-   <option>نصف نقل</option>
-   <option>فرداني</option>
-   <option>نقل ثقيل</option>
-  </select>
-
-  <input id="weight" type="number" min="1" placeholder="وزن الحمولة بالكيلو جرام" required>
-  <input id="cargo" placeholder="نوع البضاعة" required>
-
-  <select id="cooling" onchange="toggleTemperature()" required>
-   <option value="">هل تحتاج الشحنة إلى نقل مبرد؟</option>
-   <option value="نعم">نعم</option>
-   <option value="لا">لا</option>
-  </select>
-
-  <div id="temperatureBox" class="hidden">
-   <label for="temperature">درجة الحرارة المطلوبة:</label>
-   <input id="temperature" placeholder="مثال: من 2 إلى 8 درجات مئوية">
+  <div class="actions">
+    <button id="routeBtn" class="secondary">احسب المسافة على الخريطة</button>
+    <button id="submitRequest" class="goldbtn">إرسال طلب النقل</button>
   </div>
+  <p id="routeInfo" class="muted"></p>
+  <div class="notice">السعر النهائي يتحدد حسب المسافة والحمولة وفئة المركبة. إرسال الطلب لا يعني تأكيد الحجز أو قبول السعر.</div>
+</section>
 
-  <textarea id="details" placeholder="تفاصيل إضافية عن الشحنة والحمولة"></textarea>
-
-  <div class="result">
-   يتم تحديد السعر وفق المسافة والحمولة ونوع المركبة وجدول التسعير المعتمد في نقلة.
-   <br>
-   لا يتم اعتماد سعر تلقائي قبل إعداد جدول الأسعار.
+<section id="mapSection">
+  <h2>خريطة تحديد المواقع</h2>
+  <p class="muted">اضغط على الخريطة لتحديد التحميل ثم التسليم، ويمكنك تعديل العنوانين يدويًا.</p>
+  <div class="actions">
+    <button id="pickPickup" class="secondary">اختيار نقطة التحميل</button>
+    <button id="pickDelivery" class="secondary">اختيار نقطة التسليم</button>
+    <button id="clearMap" class="secondary">مسح النقاط والمسار</button>
   </div>
-
-  <button type="submit">إرسال طلب النقل عبر واتساب</button>
-  <p class="note">سيتم فتح واتساب لإرسال بيانات طلبك.</p>
- </form>
+  <div id="map"></div>
+  <p class="muted">الخريطة والمسارات تعتمد على خدمات خارجية وقد تتأثر بتوفر الإنترنت أو حدود الاستخدام.</p>
 </section>
 
-<section class="container" id="drivers">
- <h2>انضم إلى شبكة سائقي نقلة</h2>
- <p class="note">
- نرحب بأصحاب السيارات والسائقين الراغبين في الانضمام من جميع أنحاء مصر.
- </p>
-
- <form id="driverForm" onsubmit="sendDriver(event)">
-  <input id="driverName" placeholder="اسم السائق" required>
-  <input id="driverPhone" type="tel" placeholder="رقم الهاتف" required>
-
-  <select id="driverVehicle" required>
-   <option value="">اختر نوع السيارة</option>
-   <option>ربع نقل</option>
-   <option>نصف نقل</option>
-   <option>فرداني</option>
-   <option>نقل ثقيل</option>
-  </select>
-
-  <select id="driverCooling" required>
-   <option value="">هل السيارة مجهزة للتبريد؟</option>
-   <option>نعم</option>
-   <option>لا</option>
-  </select>
-
-  <input id="driverLocation" placeholder="المحافظة ومكان العمل" required>
-  <input id="vehicleNumber" placeholder="رقم السيارة">
-
-  <textarea id="driverDetails" placeholder="تفاصيل إضافية عن السائق والسيارة"></textarea>
-
-  <button type="submit">إرسال طلب الانضمام عبر واتساب</button>
- </form>
+<section id="driver">
+  <h2>لوحة السائق</h2>
+  <p class="muted">تظهر الطلبات المتاحة بعد تسجيل الدخول بحساب سائق.</p>
+  <div id="driverOrders"></div>
 </section>
 
-<section class="container" id="about">
- <h2>من نحن</h2>
- <p class="note">
- نقلة منصة رقمية تهدف إلى تطوير خدمات نقل البضائع،
- من خلال ربط أصحاب الشحنات بوسائل النقل المختلفة،
- وتنظيم الطلبات وتسهيل التواصل ومتابعة جودة الخدمة.
- <br>
- نقلة منصة تنسيق ووساطة رقمية وليست الناقل الفعلي للبضائع.
- <br>
- خدمات نقلة متاحة في جميع أنحاء جمهورية مصر العربية.
- </p>
+<section id="myOrders">
+  <h2>طلباتي</h2>
+  <div id="customerOrders"></div>
 </section>
 
-<footer>
- <p><strong>نقلة | Nakla</strong></p>
- <p>منصة نقل البضائع والشحن</p>
- <p>للتواصل: 01094011509</p>
- <p>نقلة — بضاعتك في الطريق الصحيح</p>
-</footer>
+<section id="wallet">
+  <h2>المحفظة وسجل الحركات</h2>
+  <div id="walletInfo" class="card">سجّل الدخول لعرض بيانات المحفظة المتاحة.</div>
+  <div id="transactions"></div>
+  <p class="muted">الرصيد المعروض قراءة من Firebase فقط؛ لا يتم شحن أو خصم أموال حقيقي من هذه الصفحة.</p>
+</section>
 
+<section id="admin">
+  <h2>لوحة الإدارة</h2>
+  <p class="muted">تظهر للمسؤول المعتمد. يجب فرض الصلاحيات أيضًا من قواعد قاعدة البيانات.</p>
+  <div id="adminOrders"></div>
+</section>
+</main>
+<footer>نقلة | منصة لتنسيق نقل البضائع — جميع أنحاء مصر</foote
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 
 <script>
 "use strict";
 
-/* بيانات نقلة */
-const NAKLA_WHATSAPP = "201094011509";
+/*
+  ضع هنا إعدادات تطبيق الويب الحقيقية من Firebase Console.
+  لا تستخدم بيانات تخمينية؛ انسخ كائن firebaseConfig من إعدادات تطبيق الويب.
+*/
+const firebaseConfig = {
+  apiKey: "ضع_apiKey_هنا",
+  authDomain: "nakla-46b65.firebaseapp.com",
+  projectId: "nakla-46b65",
+  storageBucket: "ضع_storageBucket_هنا",
+  messagingSenderId: "ضع_messagingSenderId_هنا",
+  appId: "ضع_appId_هنا"
+};
 
-/* عناصر الخريطة */
-const naklaMap = L.map("nakla-map").setView(
- [26.8206,30.8025],6
-);
+firebase.initializeApp(firebaseConfig);
+const auth = firebase.auth();
+const db = firebase.firestore();
 
-L.tileLayer(
- "https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png",
- {
-  attribution:'&copy; OpenStreetMap contributors',
-  maxZoom:19
- }
-).addTo(naklaMap);
+const $ = id => document.getElementById(id);
+let currentUser = null;
+let currentProfile = null;
+let isAdmin = false;
 
-let selectedPoint = null;
-let pickupCoords = null;
-let deliveryCoords = null;
+let map = null;
 let pickupMarker = null;
 let deliveryMarker = null;
-let routeLine = null;
-let routeDistance = null;
-let routeDuration = null;
+let routeLayer = null;
+let mapPickMode = "pickup";
+let pickupCoords = null;
+let deliveryCoords = null;
+let currentDistanceKm = null;
+let currentDurationMin = null;
 
-/* تحديد نوع النقطة */
-function selectMapPoint(type){
- selectedPoint = type;
- document.getElementById("mapMessage").textContent =
-  type === "pickup"
-  ? "اضغط على الخريطة لتحديد مكان التحميل."
-  : "اضغط على الخريطة لتحديد مكان التسليم.";
+function showMessage(text, type="info") {
+  const el = $("message");
+  el.textContent = text;
+  el.style.display = "block";
+  el.style.background = type === "error" ? "#fde8e7" : type === "success" ? "#e6f4ea" : "#e8eef4";
+  el.style.color = type === "error" ? "#9b1c1c" : type === "success" ? "#17663a" : "#10243a";
+  window.scrollTo({top:0,behavior:"smooth"});
 }
 
-/* اختيار المواقع من الخريطة */
-naklaMap.on("click",async function(e){
- if(!selectedPoint){
-  document.getElementById("mapMessage").textContent =
-   "اضغط أولاً على تحديد مكان التحميل أو التسليم.";
-  return;
- }
+function safeText(value) {
+  return String(value ?? "").replace(/[&<>"']/g, ch => ({
+    "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"
+  }[ch]));
+}
 
- const type = selectedPoint;
- const coords = [e.latlng.lat,e.latlng.lng];
- selectedPoint = null;
+function money(value) {
+  const n = Number(value);
+  return Number.isFinite(n) ? n.toLocaleString("ar-EG") + " ج.م" : "غير محدد";
+}
 
- if(type === "pickup"){
-  pickupCoords = coords;
-  if(pickupMarker) naklaMap.removeLayer(pickupMarker);
-  pickupMarker = L.marker(coords).addTo(naklaMap)
-   .bindPopup("مكان التحميل").openPopup();
- }else{
-  deliveryCoords = coords;
-  if(deliveryMarker) naklaMap.removeLayer(deliveryMarker);
-  deliveryMarker = L.marker(coords).addTo(naklaMap)
-   .bindPopup("مكان التسليم").openPopup();
- }
+function dateText(value) {
+  try {
+    if (!value) return "—";
+    const date = value.toDate ? value.toDate() : new Date(value);
+    return date.toLocaleString("ar-EG");
+  } catch {
+    return "—";
+  }
+}
 
- document.getElementById("mapMessage").textContent =
-  "جارٍ التعرف على العنوان...";
+function statusText(status) {
+  const labels = {
+    available:"متاح للسائقين",
+    assigned:"تم إسناد السائق",
+    accepted:"قبله السائق",
+    in_progress:"قيد التنفيذ",
+    delivered:"تم التسليم",
+    cancelled:"ملغي"
+  };
+  return labels[status] || status || "غير محدد";
+}
 
- const address = await reverseGeocode(coords);
+function requireLogin(role) {
+  if (!currentUser) {
+    showMessage("سجّل الدخول أولاً.", "error");
+    return false;
+  }
+  if (role && currentProfile?.role !== role && !isAdmin) {
+    showMessage(role === "driver" ? "هذه الخاصية متاحة لحساب السائق." : "هذه الخاصية متاحة لحساب العميل.", "error");
+    return false;
+  }
+  return true;
+}
 
- if(address){
-  document.getElementById(
-   type === "pickup" ? "pickup" : "delivery"
-  ).value = address;
- }
+/* إعداد الخريطة */
+function initMap() {
+  map = L.map("map").setView([26.8206,30.8025], 6);
 
- document.getElementById("mapMessage").textContent =
-  "تم تحديد " +
-  (type === "pickup" ? "مكان التحميل" : "مكان التسليم") +
-  ". حدد النقطة الأخرى أو احسب المسار.";
+  L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
+    maxZoom:19,
+    attribution:'&copy; OpenStreetMap'
+  }).addTo(map);
 
- if(pickupCoords && deliveryCoords){
-  calculateRoute();
- }
-});
+  map.on("click", async event => {
+    const coords = {lat:event.latlng.lat, lng:event.latlng.lng};
 
-/* تحويل الإحداثيات إلى عنوان */
-async function reverseGeocode(coords){
- try{
-  const url =
-   "https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat=" +
-   coords[0] + "&lon=" + coords[1];
+    if (mapPickMode === "pickup") {
+      pickupCoords = coords;
+      if (pickupMarker) map.removeLayer(pickupMarker);
+      pickupMarker = L.marker([coords.lat,coords.lng]).addTo(map)
+        .bindPopup("نقطة التحميل").openPopup();
+      $("pickup").value = await reverseGeocode(coords);
+    } else {
+      deliveryCoords = coords;
+      if (deliveryMarker) map.removeLayer(deliveryMarker);
+      deliveryMarker = L.marker([coords.lat,coords.lng]).addTo(map)
+        .bindPopup("نقطة التسليم").openPopup();
+      $("delivery").value = await reverseGeocode(coords);
+    }
 
+    clearRouteOnly();
+  });
+}
+
+async function reverseGeocode(coords) {
+  try {
+    const url = `https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat=${coords.lat}&lon=${coords.lng}`;
+    const response = await fetch(url);
+    if (!response.ok) throw new Error("تعذر تحويل الموقع إلى عنوان");
+    const data = await response.json();
+    return data.display_name || `${coords.lat.toFixed(5)}, ${coords.lng.toFixed(5)}`;
+  } catch {
+    return `${coords.lat.toFixed(5)}, ${coords.lng.toFixed(5)}`;
+  }
+}
+
+async function geocodeAddress(address) {
+  const url = "https://nominatim.openstreetmap.org/search?format=jsonv2&limit=1&q=" + encodeURIComponent(address);
   const response = await fetch(url);
-  if(!response.ok) return "";
+  if (!response.ok) throw new Error("تعذر البحث عن العنوان");
+  const results = await response.json();
+  if (!results.length) throw new Error("لم يتم العثور على العنوان: " + address);
+  return {lat:Number(results[0].lat),lng:Number(results[0].lon)};
+}
+
+async function resolveCoords() {
+  if (!pickupCoords) {
+    const value = $("pickup").value.trim();
+    if (!value) throw new Error("اكتب عنوان التحميل أو حدده من الخريطة.");
+    pickupCoords = await geocodeAddress(value);
+  }
+
+  if (!deliveryCoords) {
+    const value = $("delivery").value.trim();
+    if (!value) throw new Error("اكتب عنوان التسليم أو حدده من الخريطة.");
+    deliveryCoords = await geocodeAddress(value);
+  }
+
+  return {pickup:pickupCoords,delivery:deliveryCoords};
+}
+
+function clearRouteOnly() {
+  if (routeLayer) map.removeLayer(routeLayer);
+  routeLayer = null;
+  currentDistanceKm = null;
+  currentDurationMin = null;
+  $("routeInfo").textContent = "";
+}
+
+async function calculateRoute() {
+  const coords = await resolveCoords();
+  const url = `https://router.project-osrm.org/route/v1/driving/${coords.pickup.lng},${coords.pickup.lat};${coords.delivery.lng},${coords.delivery.lat}?overview=full&geometries=geojson`;
+  const response = await fetch(url);
+  if (!response.ok) throw new Error("تعذر حساب المسار الآن.");
 
   const data = await response.json();
-  return data.display_name || "";
- }catch(error){
-  console.error(error);
-  return "";
- }
-}
-
-/* تحويل العنوان إلى إحداثيات */
-async function geocodeAddress(address){
- const url =
-  "https://nominatim.openstreetmap.org/search?format=json&limit=1&q=" +
-  encodeURIComponent(address + ", Egypt");
-
- const response = await fetch(url);
- if(!response.ok) throw new Error("تعذر الاتصال بخدمة البحث عن العناوين.");
-
- const results = await response.json();
- if(!results.length) throw new Error("لم يتم العثور على العنوان: " + address);
-
- return [
-  Number(results[0].lat),
-  Number(results[0].lon)
- ];
-}
-
-/* الحصول على الإحداثيات من الخريطة أو العناوين */
-async function getRoutePoints(){
- const pickupText = document.getElementById("pickup").value.trim();
- const deliveryText = document.getElementById("delivery").value.trim();
-
- if(!pickupCoords){
-  if(!pickupText) throw new Error("حدد مكان التحميل أولاً.");
-  pickupCoords = await geocodeAddress(pickupText);
-  if(pickupMarker) naklaMap.removeLayer(pickupMarker);
-  pickupMarker = L.marker(pickupCoords).addTo(naklaMap)
-   .bindPopup("مكان التحميل");
- }
-
- if(!deliveryCoords){
-  if(!deliveryText) throw new Error("حدد مكان التسليم أولاً.");
-  deliveryCoords = await geocodeAddress(deliveryText);
-  if(deliveryMarker) naklaMap.removeLayer(deliveryMarker);
-  deliveryMarker = L.marker(deliveryCoords).addTo(naklaMap)
-   .bindPopup("مكان التسليم");
- }
-
-}
-
-/* حساب المسافة ورسم الطريق */
-async function calculateRoute(){
- const result = document.getElementById("routeResult");
- const distanceResult = document.getElementById("distanceResult");
-
- result.textContent = "جارٍ تحديد المواقع وحساب الطريق...";
- distanceResult.textContent = "جارٍ حساب المسافة...";
-
- try{
-  await getRoutePoints();
-
-  const start =
-   pickupCoords[1] + "," + pickupCoords[0];
-  const end =
-   deliveryCoords[1] + "," + deliveryCoords[0];
-
-  const url =
-   "https://router.project-osrm.org/route/v1/driving/" +
-   start + ";" + end +
-   "?overview=full&geometries=geojson";
-
-  const response = await fetch(url);
-  if(!response.ok) throw new Error("تعذر الاتصال بخدمة حساب الطرق.");
-
-  const data = await response.json();
-
-  if(data.code !== "Ok" || !data.routes.length){
-   throw new Error("لم يتم العثور على مسار قيادة مناسب.");
+  if (data.code !== "Ok" || !data.routes?.length) {
+    throw new Error("لم يتم العثور على مسار قيادة.");
   }
 
   const route = data.routes[0];
+  currentDistanceKm = route.distance / 1000;
+  currentDurationMin = route.duration / 60;
 
-  routeDistance = route.distance / 1000;
-  routeDuration = route.duration / 60;
+  if (routeLayer) map.removeLayer(routeLayer);
+  routeLayer = L.geoJSON(route.geometry, {
+    style:{color:"#d6a62c",weight:5,opacity:.9}
+  }).addTo(map);
 
-  if(routeLine) naklaMap.removeLayer(routeLine);
-
-  const routePoints = route.geometry.coordinates.map(
-   point => [point[1],point[0]]
-  );
-
-  routeLine = L.polyline(routePoints,{
-   color:"#bd9742",
-   weight:5,
-   opacity:.9
-  }).addTo(naklaMap);
-
-  naklaMap.fitBounds(routeLine.getBounds(),{padding:[30,30]});
-
-  const distanceText = routeDistance.toFixed(1);
-  const hours = Math.floor(routeDuration / 60);
-  const minutes = Math.round(routeDuration % 60);
-
-  const durationText =
-   hours + " ساعة و" + minutes + " دقيقة تقريباً";
-
-  result.textContent =
-   "مسافة الطريق: " + distanceText +
-   " كم | زمن القيادة التقديري: " + durationText;
-
-  distanceResult.textContent =
-   "المسافة المحسوبة: " + distanceText + " كم";
-
-  document.getElementById("mapMessage").textContent =
-   "تم رسم المسار بنجاح.";
-
- }catch(error){
-  result.textContent = error.message;
-  distanceResult.textContent = error.message;
-  document.getElementById("mapMessage").textContent =
-   "تعذر حساب المسار. راجع العناوين أو حاول مرة أخرى.";
- }
+  map.fitBounds(routeLayer.getBounds(),{padding:[20,20]});
+  $("routeInfo").textContent =
+    `المسافة التقريبية: ${currentDistanceKm.toFixed(1)} كم — زمن القيادة التقريبي: ${Math.round(currentDurationMin)} دقيقة.`;
 }
 
-/* إعادة ضبط الخريطة */
-function resetMap(){
- if(pickupMarker) naklaMap.removeLayer(pickupMarker);
- if(deliveryMarker) naklaMap.removeLayer(deliveryMarker);
- if(routeLine) naklaMap.removeLayer(routeLine);
+function clearMap() {
+  if (pickupMarker) map.removeLayer(pickupMarker);
+  if (deliveryMarker) map.removeLayer(deliveryMarker);
 
- pickupMarker = null;
- deliveryMarker = null;
- routeLine = null;
- pickupCoords = null;
- deliveryCoords = null;
- routeDistance = null;
- routeDuration = null;
- selectedPoint = null;
+  pickupMarker = deliveryMarker = null;
+  pickupCoords = deliveryCoords = null;
+  clearRouteOnly();
 
- document.getElementById("pickup").value = "";
- document.getElementById("delivery").value = "";
- document.getElementById("routeResult").textContent =
-  "لم يتم تحديد مسار الرحلة بعد.";
- document.getElementById("distanceResult").textContent =
-  "المسافة: لم يتم حسابها بعد.";
- document.getElementById("mapMessage").textContent =
-  "تمت إعادة ضبط الخريطة.";
-
- naklaMap.setView([26.8206,30.8025],6);
+  $("pickup").value = "";
+  $("delivery").value = "";
 }
 
-/* عند تعديل العناوين يلغى الموقع السابق */
-document.getElementById("pickup").addEventListener("input",function(){
- pickupCoords = null;
- if(pickupMarker){naklaMap.removeLayer(pickupMarker);pickupMarker=null;}
- if(routeLine){naklaMap.removeLayer(routeLine);routeLine=null;}
- routeDistance = null;
+$("pickPickup").addEventListener("click", () => {
+  mapPickMode = "pickup";
+  showMessage("اضغط على الخريطة لتحديد نقطة التحميل.");
 });
 
-document.getElementById("delivery").addEventListener("input",function(){
- deliveryCoords = null;
- if(deliveryMarker){naklaMap.removeLayer(deliveryMarker);deliveryMarker=null;}
- if(routeLine){naklaMap.removeLayer(routeLine);routeLine=null;}
- routeDistance = null;
+$("pickDelivery").addEventListener("click", () => {
+  mapPickMode = "delivery";
+  showMessage("اضغط على الخريطة لتحديد نقطة التسليم.");
 });
 
-/* النقل المبرد */
-function toggleTemperature(){
- const cooling = document.getElementById("cooling").value;
- const box = document.getElementById("temperatureBox");
- const temperature = document.getElementById("temperature");
+$("clearMap").addEventListener("click", clearMap);
 
- if(cooling === "نعم"){
-  box.classList.remove("hidden");
-  temperature.required = true;
- }else{
-  box.classList.add("hidden");
-  temperature.required = false;
-  temperature.value = "";
- }
+$("routeBtn").addEventListener("click", async () => {
+  try {
+    await calculateRoute();
+    showMessage("تم حساب المسافة التقريبية.", "success");
+  } catch(error) {
+    showMessage(error.message, "error");
+  }
+});
+
+$("pickup").addEventListener("input", () => {
+  pickupCoords = null;
+  clearRouteOnly();
+});
+
+$("delivery").addEventListener("input", () => {
+  deliveryCoords = null;
+  clearRouteOnly();
+});
+
+/* الحسابات وتسجيل الدخول */
+async function createProfile(user, role, name, phone) {
+  const profile = {
+    uid:user.uid,
+    email:user.email || "",
+    name:name.trim(),
+    phone:phone.trim(),
+    role,
+    createdAt:firebase.firestore.FieldValue.serverTimestamp()
+  };
+
+  await db.collection("users").doc(user.uid).set(profile,{merge:true});
 }
 
-/* فتح واتساب */
-function openWhatsApp(message){
- const url =
-  "https://wa.me/" + NAKLA_WHATSAPP +
-  "?text=" + encodeURIComponent(message);
+async function checkAdmin(user) {
+  if (!user) return false;
 
- window.location.href = url;
+  try {
+    const doc = await db.collection("admins").doc(user.uid).get();
+    return doc.exists && doc.data()?.active !== false;
+  } catch {
+    return false;
+  }
 }
 
-/* إرسال طلب العميل */
-function sendRequest(e){
- e.preventDefault();
+async function loadProfile(user) {
+  if (!user) {
+    currentProfile = null;
+    isAdmin = false;
+    return;
+  }
 
- const customer = document.getElementById("customer").value.trim();
- const phone = document.getElementById("phone").value.trim();
- const pickup = document.getElementById("pickup").value.trim();
- const delivery = document.getElementById("delivery").value.trim();
- const vehicle = document.getElementById("vehicle").value;
- const weight = document.getElementById("weight").value;
- const cargo = document.getElementById("cargo").value.trim();
- const cooling = document.getElementById("cooling").value;
- const temperature = document.getElementById("temperature").value.trim();
- const details = document.getElementById("details").value.trim();
-
- if(cooling === "نعم" && !temperature){
-  alert("من فضلك حدد درجة الحرارة المطلوبة للشحنة.");
-  return;
- }
-
- const message =
-  "طلب نقل جديد من منصة نقلة\n\n" +
-  "اسم العميل: " + customer + "\n" +
-  "رقم الهاتف: " + phone + "\n" +
-  "مكان التحميل: " + pickup + "\n" +
-  "مكان التسليم: " + delivery + "\n" +
-  "نوع المركبة: " + vehicle + "\n" +
-  "وزن الحمولة: " + weight + " كجم\n" +
-  "نوع البضاعة: " + cargo + "\n" +
-  "النقل المبرد: " + cooling + "\n" +
-  "درجة الحرارة: " +
-  (cooling === "نعم" ? temperature : "غير مطلوب") + "\n" +
-  "المسافة المحسوبة: " +
-  (routeDistance !== null ? routeDistance.toFixed(1) + " كم" : "لم تحسب") + "\n" +
-  "تفاصيل إضافية: " + details;
-
- openWhatsApp(message);
+  const doc = await db.collection("users").doc(user.uid).get();
+  currentProfile = doc.exists ? doc.data() : null;
+  isAdmin = await checkAdmin(user);
 }
 
-/* تسجيل السائق */
-function sendDriver(e){
- e.preventDefault();
+function renderAuth() {
+  if (!currentUser) {
+    $("userInfo").classList.add("hidden");
+    $("loginBtn").classList.remove("hidden");
+    $("signupBtn").classList.remove("hidden");
+    $("logoutBtn").classList.add("hidden");
+    $("authPanel").classList.remove("hidden");
+    return;
+  }
 
- const name = document.getElementById("driverName").value.trim();
- const phone = document.getElementById("driverPhone").value.trim();
- const vehicle = document.getElementById("driverVehicle").value;
- const cooling = document.getElementById("driverCooling").value;
- const location = document.getElementById("driverLocation").value.trim();
- const vehicleNumber = document.getElementById("vehicleNumber").value.trim();
- const details = document.getElementById("driverDetails").value.trim();
+  $("authPanel").classList.add("hidden");
+  $("userInfo").classList.remove("hidden");
+  $("loginBtn").classList.add("hidden");
+  $("signupBtn").classList.add("hidden");
+  $("logoutBtn").classList.remove("hidden");
 
- const message =
-  "طلب انضمام سائق جديد إلى نقلة\n\n" +
-  "اسم السائق: " + name + "\n" +
-  "رقم الهاتف: " + phone + "\n" +
-  "نوع السيارة: " + vehicle + "\n" +
-  "السيارة مجهزة للتبريد: " + cooling + "\n" +
-  "مكان العمل: " + location + "\n" +
-  "رقم السيارة: " + vehicleNumber + "\n" +
-  "تفاصيل إضافية: " + details;
+  const role = isAdmin ? "مسؤول" :
+    currentProfile?.role === "driver" ? "سائق" : "عميل";
 
- openWhatsApp(message);
+  $("userInfo").innerHTML =
+    `<strong>مرحبًا ${safeText(currentProfile?.name || currentUser.email)}</strong><br>
+     <span class="muted">${safeText(currentUser.email)} — نوع الحساب: ${role}</span>`;
 }
 
-/* ضبط حجم الخريطة */
-setTimeout(function(){
- naklaMap.invalidateSize();
-},500);
+$("loginBtn").addEventListener("click", async () => {
+  try {
+    await auth.signInWithEmailAndPassword(
+      $("authEmail").value.trim(),
+      $("authPassword").value
+    );
+    showMessage("تم تسجيل الدخول.", "success");
+  } catch(error) {
+    showMessage(error.message, "error");
+  }
+});
 
+$("signupBtn").addEventListener("click", async () => {
+  const email = $("authEmail").value.trim();
+  const password = $("authPassword").value;
+  const name = $("authName").value.trim();
+  const phone = $("authPhone").value.trim();
+  const role = $("authRole").value;
+
+  if (!name || !phone || !email || password.length < 6) {
+    showMessage("اكتب الاسم والهاتف والبريد، واجعل كلمة المرور 6 أحرف على الأقل.", "error");
+    return;
+  }
+
+  try {
+    const credential = await auth.createUserWithEmailAndPassword(email,password);
+    await createProfile(credential.user,role,name,phone);
+    showMessage("تم إنشاء الحساب.", "success");
+  } catch(error) {
+    showMessage(error.message, "error");
+  }
+});
+
+$("logoutBtn").addEventListener("click", () => auth.signOut());
+
+auth.onAuthStateChanged(async user => {
+  currentUser = user;
+
+  try {
+    await loadProfile(user);
+    renderAuth();
+    await refreshPanels();
+  } catch(error) {
+    showMessage("تعذر تحميل بيانات الحساب. راجع صلاحيات Firebase.", "error");
+  }
+});
+
+/* إنشاء طلب النقل */
+$("submitRequest").addEventListener("click", async () => {
+  if (!requireLogin("customer")) return;
+
+  const pickup = $("pickup").value.trim();
+  const delivery = $("delivery").value.trim();
+  const vehicle = $("vehicle").value;
+  const load = $("load").value.trim();
+
+  if (!pickup || !delivery || !vehicle || !load) {
+    showMessage("أكمل عنوان التحميل والتسليم ونوع المركبة ووصف الحمولة.", "error");
+    return;
+  }
+
+  try {
+    const coords = await resolveCoords();
+    const priceValue = $("customerPrice").value.trim();
+    const price = priceValue ? Number(priceValue) : null;
+
+    if (priceValue && (!Number.isFinite(price) || price < 0)) {
+      throw new Error("السعر المقترح غير صحيح.");
+    }
+
+    const doc = {
+      customerId:currentUser.uid,
+      customerName:currentProfile?.name || "",
+      customerEmail:currentUser.email || "",
+      customerPhone:$("requestPhone").value.trim(),
+      pickup,
+      delivery,
+      pickupCoords,
+      deliveryCoords,
+      vehicle,
+      load,
+      temperatureRequired:$("temperature").value === "yes",
+      proposedPrice:price,
+      notes:$("requestNotes").value.trim(),
+      distanceKm:currentDistanceKm,
+      durationMin:currentDurationMin,
+      status:"available",
+      driverId:null,
+      createdAt:firebase.firestore.FieldValue.serverTimestamp(),
+      updatedAt:firebase.firestore.FieldValue.serverTimestamp()
+    };
+
+    await db.collection("requests").add(doc);
+
+    $("requestNotes").value = "";
+    $("load").value = "";
+    $("customerPrice").value = "";
+
+    showMessage("تم تسجيل الطلب. انتظر مراجعة الطلب وتواصل السائقين.", "success");
+    await refreshPanels();ج
+  } catch(error) {
+    showMessage(error.message || "تعذر تسجيل الطلب.", "error");
+  }
+});</script>
+           <script>
+/* عرض الطلبات */
+function requestCard(id,data,actions="") {
+  const price = data.proposedPrice == null ? "لم يحدد" : money(data.proposedPrice);
+
+  return `<div class="card">
+    <h3>طلب نقل <span class="status">${safeText(statusText(data.status))}</span></h3>
+    <p><strong>من:</strong> ${safeText(data.pickup)}</p>
+    <p><strong>إلى:</strong> ${safeText(data.delivery)}</p>
+    <p><strong>المركبة:</strong> ${safeText(data.vehicle)} — <strong>الحمولة:</strong> ${safeText(data.load)}</p>
+    <p><strong>التبريد:</strong> ${data.temperatureRequired ? "مطلوب" : "غير مطلوب"} — <strong>السعر المقترح:</strong> ${price}</p>
+    <p class="muted">المسافة التقريبية: ${data.distanceKm ? Number(data.distanceKm).toFixed(1)+" كم" : "غير محسوبة"} — تاريخ الطلب: ${dateText(data.createdAt)}</p>
+    ${actions}
+  </div>`;
+}
+
+async function loadCustomerOrders() {
+  $("customerOrders").innerHTML = "";
+
+  if (!currentUser || currentProfile?.role !== "customer") {
+    $("customerOrders").innerHTML = '<p class="muted">سجّل الدخول بحساب عميل لعرض طلباتك.</p>';
+    return;
+  }
+
+  const snap = await db.collection("requests")
+    .where("customerId","==",currentUser.uid).get();
+
+  if (snap.empty) {
+    $("customerOrders").innerHTML = '<p class="muted">لا توجد طلبات حتى الآن.</p>';
+    return;
+  }
+
+  snap.forEach(doc => {
+    $("customerOrders").insertAdjacentHTML(
+      "beforeend",
+      requestCard(doc.id,doc.data())
+    );
+  });
+}
+
+async function loadDriverOrders() {
+  $("driverOrders").innerHTML = "";
+
+  if (!currentUser || currentProfile?.role !== "driver") {
+    $("driverOrders").innerHTML = '<p class="muted">سجّل الدخول بحساب سائق لعرض الطلبات المتاحة.</p>';
+    return;
+  }
+
+  const snap = await db.collection("requests")
+    .where("status","==","available").get();
+
+  if (snap.empty) {
+    $("driverOrders").innerHTML = '<p class="muted">لا توجد طلبات متاحة حاليًا.</p>';
+    return;
+  }
+
+  snap.forEach(doc => {
+    const html = requestCard(
+      doc.id,
+      doc.data(),
+      `<div class="actions"><button data-accept="${safeText(doc.id)}">طلب قبول الرحلة</button></div>`
+    );
+    $("driverOrders").insertAdjacentHTML("beforeend",html);
+  });
+
+  $("driverOrders").querySelectorAll("[data-accept]").forEach(btn => {
+    btn.addEventListener("click",() => driverAccept(btn.dataset.accept));
+  });
+}
+
+async function driverAccept(requestId) {
+  if (!requireLogin("driver")) return;
+
+  try {
+    const ref = db.collection("requests").doc(requestId);
+
+    await db.runTransaction(async transaction => {
+      const snap = await transaction.get(ref);
+
+      if (!snap.exists) throw new Error("الطلب غير موجود.");
+      if (snap.data().status !== "available") throw new Error("الطلب لم يعد متاحًا.");
+
+      transaction.update(ref,{
+        status:"accepted",
+        driverId:currentUser.uid,
+        driverName:currentProfile?.name || "",
+        updatedAt:firebase.firestore.FieldValue.serverTimestamp()
+      });
+    });
+
+    showMessage("تم إرسال قبولك للرحلة. تابع حالة الطلب.", "success");
+    await refreshPanels();
+  } catch(error) {
+    showMessage(error.message, "error");
+  }
+}
+
+/* لوحة الإدارة */
+async function loadAdminOrders() {
+  $("adminOrders").innerHTML = "";
+
+  if (!currentUser || !isAdmin) {
+    $("adminOrders").innerHTML = '<p class="muted">هذه اللوحة متاحة للمسؤول المعتمد فقط.</p>';
+    return;
+  }
+
+  const snap = await db.collection("requests").get();
+
+  if (snap.empty) {
+    $("adminOrders").innerHTML = '<p class="muted">لا توجد طلبات.</p>';
+    return;
+  }
+
+  snap.forEach(doc => {
+    const data = doc.data();
+
+    const html = requestCard(doc.id,data,`
+      <div class="grid">
+        <div>
+          <label>تغيير الحالة</label>
+          <select data-status="${safeText(doc.id)}">
+            ${["available","assigned","accepted","in_progress","delivered","cancelled"].map(s =>
+              `<option value="${s}" ${data.status===s?"selected":""}>${statusText(s)}</option>`
+            ).join("")}
+          </select>
+        </div>
+        <div>
+          <label>إسناد إلى معرّف سائق (UID)</label>
+          <input data-driver="${safeText(doc.id)}" value="${safeText(data.driverId||"")}" placeholder="UID السائق">
+        </div>
+      </div>
+      <div class="actions"><button data-save="${safeText(doc.id)}">حفظ تحديث الإدارة</button></div>
+    `);
+
+    $("adminOrders").insertAdjacentHTML("beforeend",html);
+  });
+
+  $("adminOrders").querySelectorAll("[data-save]").forEach(btn => {
+    btn.addEventListener("click",() => adminUpdateRequest(btn.dataset.save));
+  });
+}
+
+async function adminUpdateRequest(id) {
+  if (!isAdmin) {
+    showMessage("غير مصرح لك.", "error");
+    return;
+  }
+
+  const status = $("adminOrders").querySelector(`[data-status="${id}"]`).value;
+  const driverId = $("adminOrders").querySelector(`[data-driver="${id}"]`).value.trim();
+
+  try {
+    await db.collection("requests").doc(id).update({
+      status,
+      driverId:driverId || null,
+      updatedAt:firebase.firestore.FieldValue.serverTimestamp()
+    });
+
+    showMessage("تم تحديث الطلب.", "success");
+    await refreshPanels();
+  } catch(error) {
+    showMessage(error.message, "error");
+  }
+}
+
+/* المحفظة وسجل الحركات — عرض فقط */
+async function loadWallet() {
+  $("walletInfo").textContent = "سجّل الدخول لعرض بيانات المحفظة المتاحة.";
+  $("transactions").innerHTML = "";
+
+  if (!currentUser) return;
+
+  try {
+    const snap = await db.collection("wallets").doc(currentUser.uid).get();
+
+    if (!snap.exists) {
+      $("walletInfo").textContent = "لا توجد محفظة مسجلة لهذا الحساب.";
+    } else {
+      const data = snap.data();
+      $("walletInfo").innerHTML =
+        `<strong>الرصيد المسجل:</strong> ${money(data.balance)}<br>
+         <span class="muted">هذه قراءة للرصيد المسجل في Firebase فقط.</span>`;
+    }
+
+    const tx = await db.collection("transactions")
+      .where("userId","==",currentUser.uid).get();
+
+    if (tx.empty) {
+      $("transactions").innerHTML = '<p class="muted">لا توجد حركات مسجلة.</p>';
+    } else {
+      tx.forEach(doc => {
+        const data = doc.data();
+
+        $("transactions").insertAdjacentHTML("beforeend",`
+          <div class="card">
+            <strong>${safeText(data.description || data.type || "حركة محفظة")}</strong>
+            <p>${money(data.amount)} — ${safeText(data.status || "مسجلة")}</p>
+            <p class="muted">${dateText(data.createdAt)}</p>
+          </div>
+        `);
+      });
+    }
+  } catch(error) {
+    $("walletInfo").textContent = "تعذر قراءة بيانات المحفظة. راجع صلاحيات Firestore.";
+  }
+}
+
+async function refreshPanels() {
+  try {
+    await Promise.all([
+      loadCustomerOrders(),
+      loadDriverOrders(),
+      loadAdminOrders(),
+      loadWallet()
+    ]);
+  } catch(error) {
+    console.error(error);
+  }
+}
+
+window.addEventListener("focus",() => {
+  if (currentUser) refreshPanels();
+});
+
+/* تشغيل الخريطة */
+initMap();
 </script>
-
 </body>
- </html>
- 
+</html>                                                                            
