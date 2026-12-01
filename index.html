@@ -708,3 +708,180 @@ function initMap(){
     attribution:"© OpenStreetMap"
   }).addTo(map);
   
+  map.on("click", async function(event){
+    const coords=[event.latlng.lat,event.latlng.lng];
+
+    if(selectingPoint==="pickup"){
+      pickupCoords=coords;
+      if(pickupMarker) map.removeLayer(pickupMarker);
+      pickupMarker=L.marker(coords).addTo(map).bindPopup("مكان التحميل").openPopup();
+      await reverseGeocode(coords,"pickup");
+    }else{
+      deliveryCoords=coords;
+      if(deliveryMarker) map.removeLayer(deliveryMarker);
+      deliveryMarker=L.marker(coords).addTo(map).bindPopup("مكان التسليم").openPopup();
+      await reverseGeocode(coords,"delivery");
+    }
+
+    calculateRoute();
+  });
+}
+
+function setPointMode(point){
+  selectingPoint=point==="delivery"?"delivery":"pickup";
+  showMessage(
+    "mapMessage",
+    selectingPoint==="pickup"
+      ?"اضغط على الخريطة لتحديد مكان التحميل."
+      :"اضغط على الخريطة لتحديد مكان التسليم.",
+    "success"
+  );
+}
+
+function getAddressInput(point){
+  return $(point==="delivery"?"deliveryAddress":"pickupAddress");
+}
+
+async function findAddress(point){
+  const input=getAddressInput(point);
+  if(!input || !input.value.trim()){
+    showMessage("mapMessage","اكتب العنوان أولاً.","error");
+    return;
+  }
+
+  showMessage("mapMessage","جارٍ البحث عن العنوان…","");
+
+  try{
+    const url="https://nominatim.openstreetmap.org/search?format=json&limit=1&countrycodes=eg&q="
+      +encodeURIComponent(input.value.trim());
+
+    const response=await fetch(url,{
+      headers:{"Accept-Language":"ar"}
+    });
+    if(!response.ok) throw new Error("تعذر الاتصال بخدمة البحث عن العناوين.");
+
+    const results=await response.json();
+    if(!results.length){
+      showMessage("mapMessage","لم نعثر على العنوان. جرّب كتابة اسم المنطقة أو المدينة بشكل أوضح.","error");
+      return;
+    }
+
+    const result=results[0];
+    const coords=[Number(result.lat),Number(result.lon)];
+
+    if(point==="delivery"){
+      deliveryCoords=coords;
+      if(deliveryMarker) map.removeLayer(deliveryMarker);
+      deliveryMarker=L.marker(coords).addTo(map).bindPopup("مكان التسليم");
+    }else{
+      pickupCoords=coords;
+      if(pickupMarker) map.removeLayer(pickupMarker);
+      pickupMarker=L.marker(coords).addTo(map).bindPopup("مكان التحميل");
+    }
+
+    map.setView(coords,13);
+    await calculateRoute();
+    showMessage("mapMessage","تم تحديد العنوان على الخريطة.","success");
+  }catch(error){
+    console.error(error);
+    showMessage("mapMessage","حصل خطأ أثناء البحث عن العنوان. حدّد المكان بالضغط على الخريطة.","error");
+  }
+}
+
+async function reverseGeocode(coords,point){
+  try{
+    const url="https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat="
+      +encodeURIComponent(coords[0])+"&lon="+encodeURIComponent(coords[1]);
+
+    const response=await fetch(url,{
+      headers:{"Accept-Language":"ar"}
+    });
+    if(!response.ok) return;
+
+    const result=await response.json();
+    const input=getAddressInput(point);
+    if(input && result.display_name){
+      input.value=result.display_name;
+    }
+  }catch(error){
+    console.warn("تعذر تحويل الإحداثيات إلى عنوان:",error);
+  }
+}
+
+async function calculateRoute(){
+  if(!pickupCoords || !deliveryCoords) return;
+
+  try{
+    const start=pickupCoords[1]+","+pickupCoords[0];
+    const end=deliveryCoords[1]+","+deliveryCoords[0];
+    const url="https://router.project-osrm.org/route/v1/driving/"
+      +start+";"+end+"?overview=full&geometries=geojson";
+
+    const response=await fetch(url);
+    if(!response.ok) throw new Error("تعذر حساب المسار.");
+
+    const data=await response.json();
+    if(data.code!=="Ok" || !data.routes || !data.routes.length){
+      showMessage("mapMessage","لم نتمكن من حساب طريق بين النقطتين.","error");
+      return;
+    }
+
+    const route=data.routes[0];
+    const distanceKm=route.distance/1000;
+    const durationMinutes=route.duration/60;
+
+    if(routeLayer) map.removeLayer(routeLayer);
+    routeLayer=L.geoJSON(route.geometry,{
+      style:{color:"#d5ad55",weight:5,opacity:.9}
+    }).addTo(map);
+
+    map.fitBounds(routeLayer.getBounds(),{padding:[24,24]});
+
+    const info=$("routeInfo");
+    if(info){
+      info.textContent=
+        "المسافة التقريبية: "+distanceKm.toFixed(1)+" كم"
+        +" — زمن القيادة التقديري: "+Math.round(durationMinutes)+" دقيقة";
+    }
+
+    showMessage("mapMessage","تم حساب المسار التقريبي.","success");
+  }catch(error){
+    console.error(error);
+    showMessage("mapMessage","تعذر حساب المسار حالياً. جرّب مرة أخرى بعد قليل.","error");
+  }
+}
+
+function clearMapRoute(){
+  if(routeLayer && map) map.removeLayer(routeLayer);
+  if(pickupMarker && map) map.removeLayer(pickupMarker);
+  if(deliveryMarker && map) map.removeLayer(deliveryMarker);
+
+  routeLayer=null;
+  pickupMarker=null;
+  deliveryMarker=null;
+  pickupCoords=null;
+  deliveryCoords=null;
+
+  const pickup=getAddressInput("pickup");
+  const delivery=getAddressInput("delivery");
+  const info=$("routeInfo");
+
+  if(pickup) pickup.value="";
+  if(delivery) delivery.value="";
+  if(info) info.textContent="";
+
+  if(map) map.setView([26.8206,30.8025],6);
+  showMessage("mapMessage","تم مسح العناوين والمسار.","success");
+}
+
+// =====================================
+// 5 - تشغيل الخريطة عند فتح الصفحة
+// =====================================
+window.addEventListener("load",function(){
+  initMap();
+});
+
+// إغلاق الملف
+</script>
+</body>
+</html>
