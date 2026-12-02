@@ -2,7 +2,10 @@
 import { onCall, HttpsError } from "firebase-functions/v2/https";
 import { setGlobalOptions } from "firebase-functions/v2";
 import { initializeApp } from "firebase-admin/app";
-import { getFirestore, FieldValue } from "firebase-admin/firestore";
+import {
+  getFirestore,
+  FieldValue
+} from "firebase-admin/firestore";
 
 initializeApp();
 
@@ -25,7 +28,19 @@ const vehicles = [
   "نقل ثقيل"
 ];
 
-function uidOf(req: any): string {
+const COMMISSION_RATE = 0.10;
+
+type Request = {
+  auth?: {
+    uid: string;
+    token?: {
+      email?: string;
+    };
+  };
+  data?: any;
+};
+
+function uidOf(req: Request): string {
   if (!req.auth?.uid) {
     throw new HttpsError(
       "unauthenticated",
@@ -34,30 +49,6 @@ function uidOf(req: any): string {
   }
 
   return req.auth.uid;
-}
-
-async function profile(uid: string) {
-  const snap = await users.doc(uid).get();
-
-  if (!snap.exists) {
-    throw new HttpsError(
-      "failed-precondition",
-      "أكمل بيانات الحساب أولاً"
-    );
-  }
-
-  return snap.data()!;
-}
-
-async function adminOnly(uid: string) {
-  const p = await profile(uid);
-
-  if (p.role !== "admin" || p.disabled === true) {
-    throw new HttpsError(
-      "permission-denied",
-      "غير مصرح لك بتنفيذ العملية"
-    );
-  }
 }
 
 function clean(value: unknown, max = 300): string {
@@ -82,9 +73,52 @@ function positive(value: unknown): number {
   return number;
 }
 
-// قراءة بيانات الحساب
+function money(value: number): number {
+  return Math.round((value + Number.EPSILON) * 100) / 100;
+}
+
+async function profile(uid: string) {
+  const snap = await users.doc(uid).get();
+
+  if (!snap.exists) {
+    throw new HttpsError(
+      "failed-precondition",
+      "أكمل بيانات الحساب أولاً"
+    );
+  }
+
+  const data = snap.data()!;
+
+  if (data.disabled === true) {
+    throw new HttpsError(
+      "permission-denied",
+      "الحساب موقوف"
+    );
+  }
+
+  return data;
+}
+
+async function adminOnly(uid: string) {
+  const p = await profile(uid);
+
+  if (p.role !== "admin") {
+    throw new HttpsError(
+      "permission-denied",
+      "هذه العملية للإدارة فقط"
+    );
+  }
+
+  return p;
+}
+
+// ======================================
+// 1. قراءة بيانات الحساب
+// ======================================
+
 export const getMyProfile = onCall(async req => {
   const uid = uidOf(req);
+
   const snap = await users.doc(uid).get();
 
   return {
@@ -92,7 +126,10 @@ export const getMyProfile = onCall(async req => {
   };
 });
 
-// إنشاء أو تحديث بيانات الحساب
+// ======================================
+// 2. حفظ بيانات الحساب
+// ======================================
+
 export const saveMyProfile = onCall(async req => {
   const uid = uidOf(req);
 
@@ -108,12 +145,19 @@ export const saveMyProfile = onCall(async req => {
 
   const ref = users.doc(uid);
   const old = await ref.get();
+
   const oldData = old.data() || {};
 
-  // لا يسمح للمستخدم بمنح نفسه صلاحية مدير أو سائق
+  if (oldData.disabled === true) {
+    throw new HttpsError(
+      "permission-denied",
+      "الحساب موقوف"
+    );
+  }
+
+  // الصلاحيات لا تأتي من المستخدم
   const safeRole =
-    oldData.role === "admin" ||
-    oldData.role === "driver"
+    ["admin", "driver"].includes(oldData.role)
       ? oldData.role
       : "customer";
 
@@ -121,21 +165,22 @@ export const saveMyProfile = onCall(async req => {
     uid,
     name,
     phone,
-    email: req.auth?.token.email || "",
+    email: req.auth?.token?.email || oldData.email || "",
     role: safeRole,
     updatedAt: FieldValue.serverTimestamp(),
-    createdAt: old.exists
-      ? oldData.createdAt
-      : FieldValue.serverTimestamp()
+    createdAt:
+      oldData.createdAt || FieldValue.serverTimestamp()
   }, { merge: true });
 
   return { ok: true };
 });
 
-// إنشاء طلب نقل
+// ======================================
+// 3. إنشاء طلب نقل
+// ======================================
+
 export const createOrder = onCall(async req => {
   const uid = uidOf(req);
-
   await profile(uid);
 
   const d = req.data || {};
@@ -147,6 +192,11 @@ export const createOrder = onCall(async req => {
 
   const weight = positive(d.weight);
   const price = positive(d.price);
+
+  const refrigerated = d.refrigerated === true;
+  const temperature = refrigerated
+    ? clean(d.temperature, 50)
+    : "";
 
   if (
     !pickup ||
@@ -160,7 +210,12 @@ export const createOrder = onCall(async req => {
     );
   }
 
-  const refrigerated = d.refrigerated === true;
+  if (refrigerated && !temperature) {
+    throw new HttpsError(
+      "invalid-argument",
+      "حدد درجة الحرارة المطلوبة للشحنة"
+    );
+  }
 
   const ref = orders.doc();
 
@@ -174,9 +229,7 @@ export const createOrder = onCall(async req => {
     weight,
     price,
     refrigerated,
-    temperature: refrigerated
-      ? clean(d.temperature, 50)
-      : "",
+    temperature,
     details: clean(d.details, 1000),
     status: "open",
     driverId: null,
@@ -185,20 +238,26 @@ export const createOrder = onCall(async req => {
   });
 
   return {
+    ok: true,
     orderId: ref.id
   };
 });
 
-// تقديم طلب انضمام سائق
+// ======================================
+// 4. تقديم طلب انضمام سائق
+// ======================================
+
 export const submitDriverApplication = onCall(async req => {
   const uid = uidOf(req);
-
   const p = await profile(uid);
 
-  if (p.disabled === true) {
+  if (
+    p.role === "driver" &&
+    p.driverStatus === "approved"
+  ) {
     throw new HttpsError(
-      "permission-denied",
-      "الحساب موقوف"
+      "failed-precondition",
+      "أنت سائق معتمد بالفعل"
     );
   }
 
@@ -215,7 +274,16 @@ export const submitDriverApplication = onCall(async req => {
   ) {
     throw new HttpsError(
       "invalid-argument",
-      "أدخل بيانات المركبة والرخصة"
+      "بيانات الرخصة والمركبة غير مكتملة"
+    );
+  }
+
+  const existing = await driverApps.doc(uid).get();
+
+  if (existing.data()?.status === "approved") {
+    throw new HttpsError(
+      "failed-precondition",
+      "طلبك معتمد بالفعل"
     );
   }
 
@@ -227,7 +295,7 @@ export const submitDriverApplication = onCall(async req => {
     refrigerated: d.refrigerated === true,
     status: "pending",
     updatedAt: FieldValue.serverTimestamp()
-  }, { merge: true });
+  });
 
   await users.doc(uid).set({
     driverStatus: "pending"
@@ -236,15 +304,17 @@ export const submitDriverApplication = onCall(async req => {
   return { ok: true };
 });
 
-// عرض الطلبات المتاحة للسائق المعتمد
+// ======================================
+// 5. عرض الطلبات المناسبة للسائق
+// ======================================
+
 export const listAvailableOrders = onCall(async req => {
   const uid = uidOf(req);
   const p = await profile(uid);
 
   if (
     p.role !== "driver" ||
-    p.driverStatus !== "approved" ||
-    p.disabled === true
+    p.driverStatus !== "approved"
   ) {
     throw new HttpsError(
       "permission-denied",
@@ -252,31 +322,52 @@ export const listAvailableOrders = onCall(async req => {
     );
   }
 
+  const app = await driverApps.doc(uid).get();
+
+  if (!app.exists || app.data()?.status !== "approved") {
+    throw new HttpsError(
+      "permission-denied",
+      "بيانات اعتماد السائق غير مكتملة"
+    );
+  }
+
+  const driver = app.data()!;
+
   const snap = await orders
     .where("status", "==", "open")
-    .limit(50)
+    .limit(100)
     .get();
 
+  const available = snap.docs
+    .filter(doc => {
+      const order = doc.data();
+
+      if (order.vehicle !== driver.vehicle) {
+        return false;
+      }
+
+      if (
+        order.refrigerated === true &&
+        driver.refrigerated !== true
+      ) {
+        return false;
+      }
+
+      return true;
+    })
+    .map(doc => doc.data());
+
   return {
-    orders: snap.docs.map(doc => doc.data())
+    orders: available
   };
 });
 
-// قبول طلب نقل
+// ======================================
+// 6. قبول الطلب وخصم العمولة
+// ======================================
+
 export const acceptOrder = onCall(async req => {
   const uid = uidOf(req);
-  const p = await profile(uid);
-
-  if (
-    p.role !== "driver" ||
-    p.driverStatus !== "approved" ||
-    p.disabled === true
-  ) {
-    throw new HttpsError(
-      "permission-denied",
-      "السائق غير معتمد"
-    );
-  }
 
   const orderId = clean(req.data?.orderId, 100);
 
@@ -287,35 +378,133 @@ export const acceptOrder = onCall(async req => {
     );
   }
 
-  const ref = orders.doc(orderId);
+  const orderRef = orders.doc(orderId);
+  const userRef = users.doc(uid);
+  const appRef = driverApps.doc(uid);
+  const walletRef = wallets.doc(uid);
+  const entryRef = walletRef.collection("entries").doc();
 
   await db.runTransaction(async tx => {
-    const snap = await tx.get(ref);
+    const [userSnap, appSnap, orderSnap, walletSnap] =
+      await Promise.all([
+        tx.get(userRef),
+        tx.get(appRef),
+        tx.get(orderRef),
+        tx.get(walletRef)
+      ]);
+
+    if (!userSnap.exists || !appSnap.exists) {
+      throw new HttpsError(
+        "failed-precondition",
+        "بيانات السائق غير مكتملة"
+      );
+    }
+
+    const user = userSnap.data()!;
+    const app = appSnap.data()!;
 
     if (
-      !snap.exists ||
-      snap.data()?.status !== "open"
+      user.disabled === true ||
+      user.role !== "driver" ||
+      user.driverStatus !== "approved" ||
+      app.status !== "approved"
     ) {
+      throw new HttpsError(
+        "permission-denied",
+        "السائق غير معتمد أو الحساب موقوف"
+      );
+    }
+
+    if (!orderSnap.exists) {
+      throw new HttpsError(
+        "not-found",
+        "الطلب غير موجود"
+      );
+    }
+
+    const order = orderSnap.data()!;
+
+    if (order.status !== "open") {
       throw new HttpsError(
         "aborted",
         "الطلب لم يعد متاحاً"
       );
     }
 
-    tx.update(ref, {
+    if (order.vehicle !== app.vehicle) {
+      throw new HttpsError(
+        "permission-denied",
+        "نوع المركبة غير مناسب للطلب"
+      );
+    }
+
+    if (
+      order.refrigerated === true &&
+      app.refrigerated !== true
+    ) {
+      throw new HttpsError(
+        "permission-denied",
+        "المركبة لا تدعم التبريد المطلوب"
+      );
+    }
+
+    const price = positive(order.price);
+    const commission = money(price * COMMISSION_RATE);
+
+    const wallet = walletSnap.data() || {};
+    const balance = Number(wallet.balance || 0);
+
+    if (
+      !Number.isFinite(balance) ||
+      balance < commission
+    ) {
+      throw new HttpsError(
+        "failed-precondition",
+        "رصيد المحفظة لا يكفي لدفع العمولة"
+      );
+    }
+
+    const newBalance = money(balance - commission);
+
+    // تحديث الطلب والمحفظة في معاملة واحدة
+    tx.update(orderRef, {
       status: "accepted",
       driverId: uid,
       acceptedAt: FieldValue.serverTimestamp(),
+      updatedAt: FieldValue.serverTimestamp(),
+      commission
+    });
+
+    tx.set(walletRef, {
+      balance: newBalance,
       updatedAt: FieldValue.serverTimestamp()
+    }, { merge: true });
+
+    tx.create(entryRef, {
+      id: entryRef.id,
+      userId: uid,
+      orderId,
+      type: "commission",
+      description: "driver commission",
+      amount: -commission,
+      balanceAfter: newBalance,
+      createdAt: FieldValue.serverTimestamp()
     });
   });
 
-  return { ok: true };
+  return {
+    ok: true,
+    message: "تم قبول الطلب وخصم العمولة"
+  };
 });
 
-// عرض طلبات العميل والسائق
+// ======================================
+// 7. عرض طلبات العميل والسائق
+// ======================================
+
 export const listMyOrders = onCall(async req => {
   const uid = uidOf(req);
+  await profile(uid);
 
   const [customerOrders, driverOrders] =
     await Promise.all([
@@ -348,9 +537,13 @@ export const listMyOrders = onCall(async req => {
   };
 });
 
-// قراءة محفظة المستخدم
+// ======================================
+// 8. قراءة محفظة المستخدم
+// ======================================
+
 export const getMyWallet = onCall(async req => {
   const uid = uidOf(req);
+  await profile(uid);
 
   const walletRef = wallets.doc(uid);
   const snap = await walletRef.get();
@@ -366,20 +559,26 @@ export const getMyWallet = onCall(async req => {
   return {
     balance: Number(data.balance || 0),
 
-    entries: entries.docs.map(doc => ({
-      id: doc.id,
-      ...doc.data(),
-      createdAt:
-        doc.data().createdAt?.toDate?.()
-          .toLocaleString("ar-EG") || ""
-    }))
+    entries: entries.docs.map(doc => {
+      const entry = doc.data();
+
+      return {
+        id: doc.id,
+        ...entry,
+        createdAt:
+          entry.createdAt?.toDate?.()
+            .toLocaleString("ar-EG") || ""
+      };
+    })
   };
 });
 
-// لوحة الإدارة
+// ======================================
+// 9. لوحة الإدارة
+// ======================================
+
 export const adminDashboard = onCall(async req => {
   const uid = uidOf(req);
-
   await adminOnly(uid);
 
   const [pending, active, drivers] =
@@ -406,8 +605,8 @@ export const adminDashboard = onCall(async req => {
 
       return {
         ...doc.data(),
-        name: user.data()?.name,
-        email: user.data()?.email
+        name: user.data()?.name || "",
+        email: user.data()?.email || ""
       };
     })
   );
@@ -420,18 +619,20 @@ export const adminDashboard = onCall(async req => {
   };
 });
 
-// اعتماد سائق من الإدارة فقط
+// ======================================
+// 10. اعتماد سائق
+// ======================================
+
 export const adminApproveDriver = onCall(async req => {
   const uid = uidOf(req);
-
   await adminOnly(uid);
 
   const target = clean(req.data?.uid, 128);
 
-  if (!target) {
+  if (!target || target === uid) {
     throw new HttpsError(
       "invalid-argument",
-      "معرف السائق مطلوب"
+      "معرف السائق غير صحيح"
     );
   }
 
@@ -474,6 +675,132 @@ export const adminApproveDriver = onCall(async req => {
   return { ok: true };
 });
 
-// لا توجد وظيفة عامة لإنشاء مدير.
-// يتم تعيين أول مدير من بيئة Firebase Admin الموثوقة فقط.
-  
+// ======================================
+// 11. رفض طلب انضمام سائق
+// ======================================
+
+export const adminRejectDriver = onCall(async req => {
+  const uid = uidOf(req);
+  await adminOnly(uid);
+
+  const target = clean(req.data?.uid, 128);
+  const reason = clean(req.data?.reason, 500);
+
+  if (!target) {
+    throw new HttpsError(
+      "invalid-argument",
+      "معرف السائق مطلوب"
+    );
+  }
+
+  await db.runTransaction(async tx => {
+    const appRef = driverApps.doc(target);
+    const userRef = users.doc(target);
+
+    const [app, user] = await Promise.all([
+      tx.get(appRef),
+      tx.get(userRef)
+    ]);
+
+    if (
+      !app.exists ||
+      !user.exists ||
+      app.data()?.status !== "pending"
+    ) {
+      throw new HttpsError(
+        "failed-precondition",
+        "لا يوجد طلب معلق للمراجعة"
+      );
+    }
+
+    tx.update(appRef, {
+      status: "rejected",
+      rejectionReason: reason,
+      reviewedBy: uid,
+      reviewedAt: FieldValue.serverTimestamp()
+    });
+
+    tx.update(userRef, {
+      driverStatus: "rejected",
+      updatedAt: FieldValue.serverTimestamp()
+    });
+  });
+
+  return { ok: true };
+});
+
+// ======================================
+// 12. تحديث حالة الرحلة
+// ======================================
+
+export const updateOrderStatus = onCall(async req => {
+  const uid = uidOf(req);
+
+  const orderId = clean(req.data?.orderId, 100);
+  const nextStatus = clean(req.data?.status, 30);
+
+  const allowedTransitions: Record<string, string> = {
+    accepted: "loading",
+    loading: "in_transit",
+    in_transit: "delivered"
+  };
+
+  if (!orderId || !allowedTransitions[nextStatus]) {
+    throw new HttpsError(
+      "invalid-argument",
+      "حالة الرحلة غير صحيحة"
+    );
+  }
+
+  const ref = orders.doc(orderId);
+
+  await db.runTransaction(async tx => {
+    const [orderSnap, userSnap] = await Promise.all([
+      tx.get(ref),
+      tx.get(users.doc(uid))
+    ]);
+
+    if (!orderSnap.exists || !userSnap.exists) {
+      throw new HttpsError(
+        "not-found",
+        "الطلب أو الحساب غير موجود"
+      );
+    }
+
+    const user = userSnap.data()!;
+    const order = orderSnap.data()!;
+
+    if (
+      user.disabled === true ||
+      user.role !== "driver" ||
+      order.driverId !== uid
+    ) {
+      throw new HttpsError(
+        "permission-denied",
+        "لا تملك صلاحية تحديث هذه الرحلة"
+      );
+    }
+
+    if (order.status !== nextStatus) {
+      throw new HttpsError(
+        "failed-precondition",
+        "تسلسل حالات الرحلة غير صحيح"
+      );
+    }
+
+    tx.update(ref, {
+      status: allowedTransitions[nextStatus],
+      updatedAt: FieldValue.serverTimestamp(),
+      [`${allowedTransitions[nextStatus]}At`]:
+        FieldValue.serverTimestamp()
+    });
+  });
+
+  return { ok: true };
+});
+
+// ======================================
+// نهاية الإصدار الأول
+// لا توجد وظيفة عامة لإنشاء مدير
+// ======================================
+                              
