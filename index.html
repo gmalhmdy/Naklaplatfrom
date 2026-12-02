@@ -1,887 +1,635 @@
 
-<!DOCTYPE html>
+<!doctype html>
 <html lang="ar" dir="rtl">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>نقلة | منصة نقل البضائع</title>
-
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#101d35">
+<title>نقلة | منصة تنسيق نقل البضائع</title>
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
-
 <style>
-:root{
-  --navy:#101d35;
-  --navy2:#1b2e4e;
-  --gold:#d5a943;
-  --bg:#f3f5f9;
-  --white:#fff;
-  --text:#18243a;
-  --muted:#718096;
-  --border:#e2e7ef;
-  --green:#168653;
-  --red:#c43d3d;
-}
+:root{--navy:#101d35;--navy2:#172b4d;--gold:#d8ad55;--bg:#f3f5f8;--ink:#182235;--muted:#667085;--line:#e3e8ef;--white:#fff;--red:#b42318;--green:#087443}
 *{box-sizing:border-box}
-body{
-  margin:0;
-  font-family:Tahoma,Arial,sans-serif;
-  background:var(--bg);
-  color:var(--text);
-}
-header{
-  background:linear-gradient(120deg,var(--navy),var(--navy2));
-  color:white;
-  padding:17px 20px;
-  display:flex;
-  justify-content:space-between;
-  align-items:center;
-  flex-wrap:wrap;
-  gap:12px;
-  border-bottom:3px solid var(--gold);
-}
-.logo{font-size:27px;font-weight:bold;color:var(--gold)}
-.logo small{display:block;font-size:11px;color:#fff;font-weight:normal}
-.header-user{font-size:13px;color:#e5eaf2}
-nav{
-  display:flex;
-  gap:7px;
-  padding:10px;
-  background:#fff;
-  overflow-x:auto;
-  border-bottom:1px solid var(--border);
-  position:sticky;
-  top:0;
-  z-index:500;
-}
-nav button{
-  white-space:nowrap;
-  border:0;
-  background:#edf0f5;
-  color:var(--navy);
-  padding:10px 15px;
-  border-radius:8px;
-  cursor:pointer;
-  font-weight:bold;
-}
-nav button.active,nav button:hover{
-  background:var(--navy);
-  color:white;
-}
-.container{max-width:1150px;margin:auto;padding:18px}
-.page{display:none}
-.page.active{display:block}
-.card{
-  background:white;
-  padding:18px;
-  border-radius:13px;
-  margin-bottom:15px;
-  box-shadow:0 3px 14px #17243a0b;
-  border:1px solid var(--border);
-}
-h2,h3{color:var(--navy);margin-top:0}
-.hero{
-  background:linear-gradient(125deg,#101d35,#263f65);
-  color:white;
-  padding:35px 25px;
-  border-radius:16px;
-  margin-bottom:18px;
-}
-.hero h1{color:var(--gold);font-size:30px}
-.hero p{line-height:2}
-.grid{
-  display:grid;
-  grid-template-columns:repeat(auto-fit,minmax(220px,1fr));
-  gap:14px;
-}
-.stat{
-  background:#fff;
-  padding:18px;
-  border-radius:12px;
-  border-right:4px solid var(--gold);
-}
-.stat strong{display:block;font-size:25px;color:var(--navy);margin-top:8px}
-label{display:block;font-weight:bold;margin:12px 0 6px}
-input,select,textarea{
-  width:100%;
-  padding:12px;
-  border:1px solid #ccd4e0;
-  border-radius:8px;
-  font-family:inherit;
-  font-size:14px;
-  background:#fff;
-}
-textarea{min-height:85px;resize:vertical}
-button.primary,.primary{
-  background:var(--navy);
-  color:white;
-  border:0;
-  padding:12px 19px;
-  border-radius:8px;
-  cursor:pointer;
-  font-family:inherit;
-  font-weight:bold;
-}
-button.gold{
-  background:var(--gold);
-  color:#17243a;
-  border:0;
-  padding:12px 19px;
-  border-radius:8px;
-  cursor:pointer;
-  font-family:inherit;
-  font-weight:bold;
-}
-button.danger{
-  background:#b93a3a;
-  color:white;
-  border:0;
-  padding:10px 14px;
-  border-radius:8px;
-  cursor:pointer;
-  font-family:inherit;
-}
-button:disabled{opacity:.5;cursor:not-allowed}
-.actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
-.notice{
-  background:#fff8e8;
-  border:1px solid #ead49c;
-  color:#634b18;
-  padding:13px;
-  border-radius:9px;
-  line-height:1.8;
-  margin:12px 0;
-}
-.success{
-  background:#e8f6ee;
-  color:#17633d;
-  padding:12px;
-  border-radius:8px;
-  margin:10px 0;
-}
-.error{
-  background:#fff0f0;
-  color:#a32e2e;
-  padding:12px;
-  border-radius:8px;
-  margin:10px 0;
-}
-.muted{color:var(--muted);font-size:13px;line-height:1.8}
-.checkline{
-  display:flex;
-  align-items:flex-start;
-  gap:9px;
-  line-height:1.8;
-  font-size:13px;
-  margin:12px 0;
-}
-.checkline input{width:auto;margin-top:5px}
-#map{height:360px;border-radius:12px;z-index:1}
-.map-buttons{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0}
-.item{
-  border:1px solid var(--border);
-  padding:14px;
-  border-radius:10px;
-  margin:10px 0;
-  background:#fff;
-}
-.item p{line-height:1.8;margin:7px 0}
-.status{
-  display:inline-block;
-  background:#edf1f6;
-  padding:4px 9px;
-  border-radius:20px;
-  font-size:12px;
-}
-footer{
-  text-align:center;
-  color:#788398;
-  padding:25px;
-  font-size:12px;
-}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:Tahoma,Arial,sans-serif}
+button,input,select,textarea{font:inherit}
+button{cursor:pointer;border:0;border-radius:10px;padding:11px 15px;background:var(--navy);color:white;font-weight:700}
+button.secondary{background:#e9edf3;color:var(--navy)}
+button.gold{background:var(--gold);color:#172033}
+button.danger{background:#b42318}
 .hidden{display:none!important}
-hr{border:0;border-top:1px solid var(--border);margin:16px 0}
+header{background:linear-gradient(120deg,var(--navy),var(--navy2));color:#fff;padding:16px max(16px,calc((100% - 1100px)/2));display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.brand{font-size:24px;font-weight:900;color:var(--gold)}
+header small{display:block;color:#d6dce6;font-size:12px;margin-top:3px}
+nav{display:flex;gap:7px;flex-wrap:wrap}
+nav button{background:#ffffff18;border:1px solid #ffffff22;padding:9px 12px;font-size:13px}
+main{max-width:1100px;margin:18px auto;padding:0 14px 50px}
+.panel{background:white;border:1px solid var(--line);border-radius:16px;padding:18px;margin:14px 0;box-shadow:0 5px 18px #18223508}
+h1,h2,h3{margin:0 0 12px}
+h1{font-size:23px}
+h2{font-size:19px;color:var(--navy)}
+p{line-height:1.7}
+.muted{color:var(--muted);font-size:13px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px}
+label{display:block;font-size:13px;font-weight:700;margin:10px 0 6px}
+input,select,textarea{width:100%;border:1px solid #ccd4df;border-radius:9px;padding:11px;background:#fff;color:var(--ink)}
+textarea{min-height:82px;resize:vertical}
+.actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:13px}
+.stat{padding:14px;border-radius:12px;background:#f6f8fb;border:1px solid var(--line)}
+.stat b{display:block;font-size:23px;color:var(--navy);margin-top:6px}
+.notice{padding:11px 13px;border-radius:10px;background:#fff8e8;border:1px solid #f2d99d;color:#6b4b0c;font-size:13px;line-height:1.6;margin:10px 0}
+.error{color:var(--red)}
+.success{color:var(--green)}
+.item{border:1px solid var(--line);border-radius:12px;padding:13px;margin:9px 0}
+.item h3{font-size:16px}
+.tag{display:inline-block;background:#edf2f8;color:#263b5b;padding:4px 8px;border-radius:20px;font-size:11px;margin:3px}
+#map{height:280px;border-radius:12px;border:1px solid var(--line);margin-top:10px}
+footer{text-align:center;color:#778195;font-size:12px;padding:20px}
 @media(max-width:600px){
-  header{padding:14px}
-  .container{padding:12px}
-  .hero{padding:23px 17px}
-  .hero h1{font-size:24px}
-  #map{height:300px}
+header{align-items:flex-start}
+nav{width:100%}
+nav button{flex:1}
+main{margin-top:10px}
+.panel{padding:14px}
 }
 </style>
 </head>
-
 <body>
 
 <header>
-  <div class="logo">نقلة <small>منصة تنسيق نقل البضائع</small></div>
-  <div class="header-user" id="headerUser">مرحباً بك في نقلة</div>
+ <div>
+  <div class="brand">نقلة | NAKLA</div>
+  <small>منصة تنسيق نقل البضائع داخل جمهورية مصر العربية</small>
+ </div>
+ <div id="authState" class="muted" style="color:#fff">جاري الاتصال...</div>
+ <nav>
+  <button onclick="showPage('home')">الرئيسية</button>
+  <button onclick="showPage('request')">طلب نقل</button>
+  <button onclick="showPage('driver')">السائقون</button>
+  <button onclick="showPage('orders')">طلباتي</button>
+  <button onclick="showPage('wallet')">المحفظة</button>
+  <button onclick="showPage('admin')">الإدارة</button>
+  <button onclick="showPage('account')">الحساب</button>
+ </nav>
 </header>
 
-<nav>
-  <button class="active" data-page="home">الرئيسية</button>
-  <button data-page="account">الحساب</button>
-  <button data-page="request">اطلب نقلة</button>
-  <button data-page="driver">طلبات السائقين</button>
-  <button data-page="myOrders">طلباتي</button>
-  <button data-page="wallet">المحفظة</button>
-  <button data-page="admin">الإدارة</button>
-</nav>
+<main>
 
-<main class="container">
-
-<section class="page active" id="home">
-  <div class="hero">
-    <h1>نقلة... بضاعتك في الطريق</h1>
-    <p>
-      منصة إلكترونية لتنسيق طلبات نقل البضائع بين العملاء والسائقين
-      في جميع أنحاء مصر، بطريقة واضحة ومنظمة.
-    </p>
-    <div class="actions">
-      <button class="gold" onclick="showPage('request')">اطلب سيارة نقل</button>
-      <button class="primary" onclick="showPage('account')">تسجيل الدخول</button>
-    </div>
+<section id="home" class="page">
+ <div class="panel">
+  <h1>نقلة… تنسيق أسهل لنقل بضاعتك</h1>
+  <p>نقلة منصة إلكترونية لتنسيق طلبات نقل البضائع والربط بين العملاء والسائقين المستقلين. نقلة ليست شركة نقل ولا تملك أو تشغّل مركبات النقل.</p>
+  <div class="actions">
+   <button class="gold" onclick="showPage('request')">أنشئ طلب نقل</button>
+   <button class="secondary" onclick="showPage('driver')">استعرض الطلبات كسائق</button>
   </div>
+ </div>
+ <div class="grid">
+  <div class="stat">حالة الحساب<b id="homeRole">زائر</b></div>
+  <div class="stat">طلباتك النشطة<b id="homeOrders">—</b></div>
+  <div class="stat">حالة الخدمة<b>تجريبية</b></div>
+ </div>
+ <div class="panel">
+  <h2>كيف تعمل نقلة؟</h2>
+  <p>يسجل العميل بيانات الشحنة ومسار النقل، ويطّلع السائقون المعتمدون على الطلبات المتاحة. يظل الاتفاق النهائي خاضعًا لقبول الطرفين، وتُدار العمليات الحساسة من خلال خادم موثوق وليس من المتصفح.</p>
+ </div>
+</section>
 
+<section id="account" class="page hidden">
+ <div class="panel">
+  <h2>الحساب والتسجيل</h2>
+  <div class="notice">استخدم بريدًا إلكترونيًا صحيحًا. لا تشارك كلمة المرور مع أي شخص.</div>
   <div class="grid">
-    <div class="stat">طلبات النقل<strong id="statRequests">—</strong></div>
-    <div class="stat">حسابك<strong id="statAccount">زائر</strong></div>
-    <div class="stat">حالة الاتصال<strong id="statConnection">غير متصل</strong></div>
+   <div>
+    <label>البريد الإلكتروني</label>
+    <input id="email" type="email" autocomplete="email">
+   </div>
+   <div>
+    <label>كلمة المرور</label>
+    <input id="password" type="password" autocomplete="current-password">
+   </div>
   </div>
-
-  <div class="card">
-    <h2>كيف تعمل نقلة؟</h2>
-    <p>1. العميل يحدد مكان التحميل والتسليم ونوع الحمولة والمركبة.</p>
-    <p>2. يتم عرض الطلب للسائقين المناسبين.</p>
-    <p>3. السائق يراجع تفاصيل الطلب ويقرر قبوله.</p>
-    <p>4. تتم متابعة حالة الطلب من خلال المنصة وفق الإمكانيات المفعلة.</p>
+  <div class="actions">
+   <button onclick="signIn()">دخول</button>
+   <button class="secondary" onclick="signUp()">إنشاء حساب</button>
+   <button class="danger" onclick="signOutUser()">تسجيل الخروج</button>
   </div>
-
-  <div class="notice">
-    نقلة منصة تنسيق وربط بين العميل والسائق، وليست شركة نقل تمتلك المركبات أو تتولى قيادة الشحنات بنفسها.
+  <hr style="border:0;border-top:1px solid var(--line);margin:18px 0">
+  <div class="grid">
+   <div>
+    <label>الاسم الكامل</label>
+    <input id="profileName">
+   </div>
+   <div>
+    <label>رقم الهاتف</label>
+    <input id="profilePhone" inputmode="tel">
+   </div>
+   <div>
+    <label>نوع الحساب</label>
+    <select id="profileRole">
+     <option value="customer">عميل</option>
+     <option value="driver">سائق</option>
+    </select>
+   </div>
   </div>
+  <div class="actions">
+   <button class="gold" onclick="saveProfile()">حفظ البيانات</button>
+  </div>
+  <p id="accountMsg" class="muted"></p>
+ </div>
 </section>
 
-<section class="page" id="account">
-  <div class="card">
-    <h2>الحساب الشخصي</h2>
-    <div id="authMessage"></div>
-
-    <div id="authForms">
-      <h3>تسجيل الدخول</h3>
-      <label>البريد الإلكتروني</label>
-      <input id="loginEmail" type="email" placeholder="البريد الإلكتروني">
-      <label>كلمة المرور</label>
-      <input id="loginPassword" type="password" placeholder="كلمة المرور">
-      <button class="primary" onclick="login()">دخول</button>
-
-      <hr>
-
-      <h3>إنشاء حساب جديد</h3>
-      <label>الاسم بالكامل</label>
-      <input id="regName" placeholder="الاسم بالكامل">
-      <label>رقم الهاتف</label>
-      <input id="regPhone" type="tel" placeholder="رقم الهاتف">
-      <label>البريد الإلكتروني</label>
-      <input id="regEmail" type="email" placeholder="البريد الإلكتروني">
-      <label>كلمة المرور</label>
-      <input id="regPassword" type="password" placeholder="6 أحرف على الأقل">
-      <label>نوع الحساب</label>
-      <select id="regRole">
-        <option value="customer">عميل</option>
-        <option value="driver_pending">سائق - بانتظار الاعتماد</option>
-      </select>
-
-      <div class="notice">
-        حساب السائق الجديد لا يصبح حساباً معتمداً بمجرد التسجيل.
-        يجب مراجعة بياناته واعتماده من الإدارة قبل استخدام صلاحيات السائق.
-      </div>
-
-      <div class="checkline">
-        <input type="checkbox" id="driverAgreement">
-        <span>أقر بأن بياناتي صحيحة، وألتزم بقواعد المنصة، وبأن قبول طلب النقل مسؤولية تتطلب التأكد من صلاحية المركبة والقدرة على تنفيذ الرحلة.</span>
-      </div>
-
-      <button class="gold" onclick="register()">إنشاء الحساب</button>
-    </div>
-
-    <div id="profileBox" class="hidden">
-      <h3>بيانات حسابك</h3>
-      <div id="profileDetails"></div>
-      <button class="danger" onclick="logout()">تسجيل الخروج</button>
-    </div>
-  </div>
-</section>
-
-<section class="page" id="request">
-  <div class="card">
-    <h2>إنشاء طلب نقل جديد</h2>
-    <div id="requestMessage"></div>
-
-    <label>مكان التحميل</label>
-    <input id="pickup" placeholder="اكتب عنوان التحميل">
-
+<section id="request" class="page hidden">
+ <div class="panel">
+  <h2>إنشاء طلب نقل</h2>
+  <p class="muted">أدخل بيانات الشحنة بدقة. لا يُنشر الطلب إلا بعد التحقق من تسجيل الدخول.</p>
+  <div class="grid">
+   <div>
+    <label>مكان الاستلام</label>
+    <input id="pickup" placeholder="المحافظة / المنطقة / العنوان">
+   </div>
+   <div>
     <label>مكان التسليم</label>
-    <input id="delivery" placeholder="اكتب عنوان التسليم">
-
-    <div class="map-buttons">
-      <button class="primary" onclick="findAddress('pickup')">تحديد التحميل على الخريطة</button>
-      <button class="primary" onclick="findAddress('delivery')">تحديد التسليم على الخريطة</button>
-      <button class="gold" onclick="calculateRoute()">حساب المسار</button>
-    </div>
-
-    <div id="map"></div>
-    <p class="muted" id="routeInfo">حدد العنوانين لحساب المسافة والمسار التقريبي.</p>
-
+    <input id="dropoff" placeholder="المحافظة / المنطقة / العنوان">
+   </div>
+   <div>
     <label>نوع المركبة</label>
     <select id="vehicle">
-      <option value="">اختر نوع المركبة</option>
-      <option>ربع نقل</option>
-      <option>نصف نقل</option>
-      <option>فرداني</option>
-      <option>نقل ثقيل</option>
+     <option value="ربع نقل">ربع نقل</option>
+     <option value="نصف نقل">نصف نقل</option>
+     <option value="فرداني">فرداني</option>
+     <option value="نقل ثقيل">نقل ثقيل</option>
     </select>
-
-    <label>وصف الحمولة</label>
-    <input id="load" placeholder="مثال: مواد غذائية، أثاث، مواد بناء">
-
-    <label>هل تحتاج إلى نقل مبرد؟</label>
+   </div>
+   <div>
+    <label>نوع الحمولة</label>
+    <input id="cargo" placeholder="مثال: مواد غذائية، أثاث...">
+   </div>
+   <div>
+    <label>وزن الحمولة التقريبي (طن)</label>
+    <input id="weight" type="number" min="0.1" step="0.1">
+   </div>
+   <div>
+    <label>هل تحتاج تبريدًا؟</label>
     <select id="refrigerated">
-      <option value="no">لا</option>
-      <option value="yes">نعم - أحتاج مركبة مجهزة بالتبريد</option>
+     <option value="false">لا</option>
+     <option value="true">نعم</option>
     </select>
-
-    <label>درجة الحرارة المطلوبة إن وجدت</label>
+   </div>
+   <div>
+    <label>درجة الحرارة المطلوبة (إن وجد)</label>
     <input id="temperature" placeholder="مثال: 4 درجات مئوية">
-
-    <label>السعر المقترح بالجنيه (اختياري)</label>
-    <input id="price" type="number" min="0" placeholder="اتركه فارغاً إذا لم تحدد السعر">
-
-    <label>رقم تواصل الطلب</label>
-    <input id="requestPhone" type="tel" placeholder="رقم الهاتف">
-
-    <label>ملاحظات إضافية</label>
-    <textarea id="notes" placeholder="أي تفاصيل مهمة عن الحمولة أو مواعيد التحميل"></textarea>
-
-    <div class="notice">
-      <strong>التزام العميل:</strong>
-      أتعهد بصحة بيانات الحمولة ومواقع التحميل والتسليم، والإفصاح عن طبيعة البضاعة ووزنها ومتطلبات نقلها.
-      وألتزم بعدم طلب نقل مواد ممنوعة أو مخالفة للقانون، وبالتعاون في إجراءات التسليم وإثبات الاستلام.
-      وأفهم أن السعر والموعد يتطلبان الاتفاق مع السائق، وأن دور نقلة هو التنسيق بين الأطراف وفق شروط المنصة.
-    </div>
-
-    <div class="checkline">
-      <input type="checkbox" id="customerAgreement">
-      <span>أوافق على الالتزامات السابقة وأؤكد صحة البيانات التي أدخلتها.</span>
-    </div>
-
-    <button class="gold" onclick="submitRequest()">إرسال طلب النقل</button>
+   </div>
+   <div>
+    <label>السعر المعروض بالجنيه</label>
+    <input id="price" type="number" min="1" step="1">
+   </div>
   </div>
+  <label>تفاصيل إضافية</label>
+  <textarea id="details" placeholder="مواعيد التحميل، طبيعة البضاعة، متطلبات خاصة..."></textarea>
+  <div class="actions">
+   <button class="gold" onclick="createOrder()">نشر طلب النقل</button>
+  </div>
+  <p id="requestMsg" class="muted"></p>
+ </div>
 </section>
 
-<section class="page" id="driver">
-  <div class="card">
-    <h2>الطلبات المتاحة للسائقين</h2>
-    <p class="muted">تظهر الطلبات المفتوحة للسائقين المعتمدين فقط.</p>
-    <div id="driverMessage"></div>
-    <div id="availableRequests">جاري تحميل الطلبات...</div>
+<section id="driver" class="page hidden">
+ <div class="panel">
+  <h2>طلبات النقل المتاحة</h2>
+  <p class="muted">تظهر الطلبات للسائقين المعتمدين فقط. اعتماد السائق يتم من الإدارة.</p>
+  <button onclick="loadAvailableOrders()">تحديث القائمة</button>
+  <div id="availableOrders"></div>
+ </div>
+ <div class="panel">
+  <h2>بيانات السائق</h2>
+  <div class="grid">
+   <div>
+    <label>رقم الرخصة</label>
+    <input id="licenseNo">
+   </div>
+   <div>
+    <label>رقم المركبة</label>
+    <input id="vehicleNo">
+   </div>
+   <div>
+    <label>فئة المركبة</label>
+    <select id="driverVehicle">
+     <option>ربع نقل</option>
+     <option>نصف نقل</option>
+     <option>فرداني</option>
+     <option>نقل ثقيل</option>
+    </select>
+   </div>
+   <div>
+    <label>مركبة مبردة؟</label>
+    <select id="driverRefrigerated">
+     <option value="false">لا</option>
+     <option value="true">نعم</option>
+    </select>
+   </div>
   </div>
+  <button class="gold" onclick="submitDriverApplication()">إرسال طلب اعتماد السائق</button>
+  <p id="driverMsg" class="muted"></p>
+ </div>
 </section>
 
-<section class="page" id="myOrders">
-  <div class="card">
-    <h2>طلباتي</h2>
-    <div id="myOrdersList">سجل الدخول لعرض طلباتك.</div>
-  </div>
+<section id="orders" class="page hidden">
+ <div class="panel">
+  <h2>طلباتي</h2>
+  <button onclick="loadMyOrders()">تحديث</button>
+  <div id="myOrders"></div>
+ </div>
 </section>
 
-<section class="page" id="wallet">
-  <div class="card">
-    <h2>المحفظة</h2>
-    <p class="muted">الرصيد والحركات المعروضة تعتمد على البيانات المسجلة في قاعدة البيانات.</p>
-    <div class="stat">الرصيد الحالي<strong id="walletBalance">—</strong></div>
-    <h3>سجل الحركات</h3>
-    <div id="walletTransactions">لا توجد بيانات محفظة معروضة.</div>
-    <div class="notice">
-      عمليات شحن الرصيد وخصم عمولة المنصة 10% وتسجيل الحركات المالية يجب تنفيذها من جهة خادم آمنة.
-      هذه الواجهة لا تخصم أموالاً ولا تنفذ مدفوعات فعلية.
-    </div>
-  </div>
+<section id="wallet" class="page hidden">
+ <div class="panel">
+  <h2>المحفظة</h2>
+  <p class="muted">الرصيد وسجل العمليات يعرضان من بيانات الخادم. لا يمكن للمتصفح تعديل الرصيد أو خصم العمولة مباشرة.</p>
+  <div class="stat">الرصيد الحالي<b id="walletBalance">—</b><span>جنيه مصري</span></div>
+  <div id="walletLedger"></div>
+ </div>
 </section>
 
-<section class="page" id="admin">
-  <div class="card">
-    <h2>لوحة الإدارة</h2>
-    <div id="adminMessage">سجل الدخول بحساب الإدارة لعرض البيانات.</div>
-    <div id="adminPanel" class="hidden">
-      <div class="grid">
-        <div class="stat">إجمالي الطلبات<strong id="adminTotal">0</strong></div>
-        <div class="stat">الطلبات المفتوحة<strong id="adminOpen">0</strong></div>
-        <div class="stat">طلبات قيد التنفيذ<strong id="adminActive">0</strong></div>
-      </div>
-      <h3>إدارة الطلبات</h3>
-      <div id="adminRequests"></div>
-      <hr>
-      <h3>طلبات اعتماد السائقين</h3>
-      <div id="pendingDrivers"></div>
-    </div>
+<section id="admin" class="page hidden">
+ <div class="panel">
+  <h2>لوحة الإدارة</h2>
+  <div class="notice">هذه الصفحة لا تمنح صلاحية الإدارة. كل عملية إدارية تتحقق من دور المدير على الخادم.</div>
+  <div class="grid">
+   <div class="stat">طلبات معلقة<b id="adminPending">—</b></div>
+   <div class="stat">طلبات نشطة<b id="adminActive">—</b></div>
+   <div class="stat">طلبات اعتماد سائق<b id="adminDrivers">—</b></div>
   </div>
+  <button onclick="loadAdmin()">تحديث لوحة الإدارة</button>
+  <div id="adminContent"></div>
+ </div>
 </section>
 
+<footer>نقلة — منصة تنسيق وربط بين العملاء والسائقين المستقلين. الإصدار 1.0</footer>
 </main>
 
-<footer>
-  نقلة | Nakla — منصة تنسيق نقل البضائع
-  <br>جميع الحقوق محفوظة
-</footer>
-
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-functions-compat.js"></script>
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
-<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
-<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
-<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
 
 <script>
-// =====================================
-// 1 - إعدادات Firebase
-// سنكمل القيم بعد إنهاء الكود
-// =====================================
+'use strict';
+
+// أدخل apiKey من إعدادات تطبيق الويب في Firebase.
 const firebaseConfig = {
-  apiKey: "ضع_apiKey_هنا",
-  authDomain: "nakla-46b65.firebaseapp.com",
-  projectId: "nakla-46b65",
-  storageBucket: "ضع_storageBucket_هنا",
-  messagingSenderId: "ضع_messagingSenderId_هنا",
-  appId: "ضع_appId_هنا"
+ apiKey: "PUT_FIREBASE_WEB_API_KEY_HERE",
+ authDomain: "nakla-46b65.firebaseapp.com",
+ projectId: "nakla-46b65",
+ storageBucket: "nakla-46b65.firebasestorage.app",
+ messagingSenderId: "163689726583",
+ appId: "1:163689726583:web:4e49708c85c045f38c3c72"
 };
 
-let app = null;
-let auth = null;
-let db = null;
-let currentUser = null;
-let currentProfile = null;
-let firebaseReady = false;
+let auth=null;
+let db=null;
+let currentUser=null;
+let currentProfile=null;
 
-function configIsReady(){
-  return firebaseConfig.apiKey !== "ضع_apiKey_هنا" &&
-         firebaseConfig.storageBucket !== "ضع_storageBucket_هنا" &&
-         firebaseConfig.messagingSenderId !== "ضع_messagingSenderId_هنا" &&
-         firebaseConfig.appId !== "ضع_appId_هنا";
+const $=id=>document.getElementById(id);
+
+const money=n=>new Intl.NumberFormat('ar-EG',{
+ maximumFractionDigits:2
+}).format(Number(n||0));
+
+function msg(id,text,kind='muted'){
+ const el=$(id);
+ if(el){
+  el.textContent=text;
+  el.className=kind;
+ }
 }
 
-function initFirebase(){
-  if(!configIsReady()){
-    showMessage("authMessage","إعداد Firebase لم يُستكمل بعد. سنضع بيانات المشروع بعد إنهاء الكود.","notice");
-    return;
-  }
-  try{
-    app = firebase.initializeApp(firebaseConfig);
-    auth = firebase.auth();
-    db = firebase.firestore();
-    firebaseReady = true;
-
-    auth.onAuthStateChanged(async user=>{
-      currentUser = user || null;
-      currentProfile = null;
-
-      if(user){
-        await loadProfile();
-      }else{
-        renderAccount();
-      }
-      updateHeader();
-      refreshAll();
-    });
-  }catch(error){
-    console.error(error);
-    showMessage("authMessage","تعذر تشغيل Firebase: "+error.message,"error");
-  }
+function esc(v){
+ return String(v??'').replace(/[&<>"']/g,c=>({
+  '&':'&amp;',
+  '<':'&lt;',
+  '>':'&gt;',
+  '"':'&quot;',
+  "'":'&#39;'
+ }[c]));
 }
 
-// =====================================
-// 2 - أدوات عامة
-// =====================================
-function $(id){return document.getElementById(id)}
-
-function showMessage(id,message,type="notice"){
-  const el=$(id);
-  if(el) el.innerHTML='<div class="'+type+'">'+safeText(message)+'</div>';
+function showPage(id){
+ document.querySelectorAll('.page').forEach(p=>p.classList.add('hidden'));
+ $(id)?.classList.remove('hidden');
 }
 
-function safeText(value){
-  return String(value ?? "").replace(/[&<>"']/g,char=>({
-    "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#039;"
-  }[char]));
+function requireUser(){
+ if(!currentUser){
+  alert('سجل الدخول أولاً');
+  showPage('account');
+  return false;
+ }
+ return true;
 }
 
-function money(value){
-  const number=Number(value);
-  return Number.isFinite(number) ? number.toLocaleString("ar-EG")+" جنيه" : "غير محدد";
+function call(name,data={}){
+ if(!requireUser()){
+  return Promise.reject(new Error('يجب تسجيل الدخول'));
+ }
+ return firebase.functions()
+  .httpsCallable(name)(data)
+  .then(r=>r.data);
 }
 
-function statusText(status){
-  const labels={
-    open:"متاح للسائقين",
-    accepted:"تم قبول الطلب",
-    in_progress:"قيد التنفيذ",
-    delivered:"تم التسليم",
-    cancelled:"ملغي"
-  };
-  return labels[status] || status || "غير محدد";
-}
-
-function showPage(page){
-  document.querySelectorAll(".page").forEach(el=>el.classList.remove("active"));
-  document.querySelectorAll("nav button").forEach(el=>el.classList.remove("active"));
-
-  const target=$(page);
-  if(target) target.classList.add("active");
-
-  const navButton=document.querySelector('nav button[data-page="'+page+'"]');
-  if(navButton) navButton.classList.add("active");
-
-  if(page==="request") setTimeout(initMap,200);
-  if(page==="driver") loadAvailableRequests();
-  if(page==="myOrders") loadMyOrders();
-  if(page==="wallet") loadWallet();
-  if(page==="admin") loadAdmin();
-}
-
-document.querySelectorAll("nav button").forEach(button=>{
-  button.addEventListener("click",()=>showPage(button.dataset.page));
-});
-
-// =====================================
-// 3 - الحسابات
-// =====================================
-async function register(){
-  if(!firebaseReady){
-    showMessage("authMessage","إعداد Firebase غير مكتمل حتى الآن.","error");
-    return;
+async function boot(){
+ try{
+  if(firebaseConfig.apiKey.includes('PUT_')){
+   $('authState').textContent='أدخل مفتاح Firebase';
+   return;
   }
 
-  const name=$("regName").value.trim();
-  const phone=$("regPhone").value.trim();
-  const email=$("regEmail").value.trim();
-  const password=$("regPassword").value;
-  const role=$("regRole").value;
-  const agreed=$("driverAgreement").checked;
+  firebase.initializeApp(firebaseConfig);
+  auth=firebase.auth();
+  db=firebase.firestore();
 
-  if(!name || !phone || !email || !password){
-    showMessage("authMessage","أكمل جميع البيانات المطلوبة.","error");
-    return;
-  }
-  if(password.length<6){
-    showMessage("authMessage","كلمة المرور يجب ألا تقل عن 6 أحرف.","error");
-    return;
-  }
-  if(!agreed){
-    showMessage("authMessage","يجب الموافقة على الالتزامات قبل إنشاء الحساب.","error");
-    return;
-  }
+  auth.onAuthStateChanged(async u=>{
+   currentUser=u;
+   currentProfile=null;
 
-  try{
-    const credential=await auth.createUserWithEmailAndPassword(email,password);
-    const uid=credential.user.uid;
-
-    const profile={
-      uid,
-      name,
-      phone,
-      email,
-      role,
-      approved:role==="customer",
-      createdAt:firebase.firestore.FieldValue.serverTimestamp()
-    };
-
-    await db.collection("users").doc(uid).set(profile);
-    currentUser=credential.user;
-    currentProfile=profile;
-
-    showMessage("authMessage",
-      role==="driver_pending"
-      ?"تم إنشاء حسابك. حساب السائق بانتظار مراجعة الإدارة."
-      :"تم إنشاء حساب العميل بنجاح.",
-      "success"
-    );
-    renderAccount();
-    updateHeader();
-  }catch(error){
-    showMessage("authMessage",firebaseError(error),"error");
-  }
-}
-
-async function login(){
-  if(!firebaseReady){
-    showMessage("authMessage","إعداد Firebase غير مكتمل حتى الآن.","error");
-    return;
-  }
-  const email=$("loginEmail").value.trim();
-  const password=$("loginPassword").value;
-
-  try{
-    await auth.signInWithEmailAndPassword(email,password);
-    showMessage("authMessage","تم تسجيل الدخول.","success");
-  }catch(error){
-    showMessage("authMessage",firebaseError(error),"error");
-  }
-}
-
-async function logout(){
-  if(auth) await auth.signOut();
-  currentUser=null;
-  currentProfile=null;
-  renderAccount();
-  updateHeader();
-  refreshAll();
-}
-
-function firebaseError(error){
-  const messages={
-    "auth/invalid-email":"البريد الإلكتروني غير صحيح.",
-    "auth/user-not-found":"الحساب غير موجود.",
-    "auth/wrong-password":"كلمة المرور غير صحيحة.",
-    "auth/email-already-in-use":"هذا البريد مسجل بالفعل.",
-    "auth/weak-password":"كلمة المرور ضعيفة.",
-    "auth/invalid-credential":"بيانات الدخول غير صحيحة."
-  };
-  return messages[error.code] || error.message || "حدث خطأ غير معروف.";
-}
-
-async function loadProfile(){
-  if(!currentUser || !db) return;
-  try{
-    const doc=await db.collection("users").doc(currentUser.uid).get();
-    currentProfile=doc.exists?doc.data():null;
-    renderAccount();
-  }catch(error){
-    console.error(error);
-    renderAccount();
-  }
-}
-
-function renderAccount(){
-  const forms=$("authForms");
-  const box=$("profileBox");
-
-  if(currentUser){
-    forms.classList.add("hidden");
-    box.classList.remove("hidden");
-    const p=currentProfile || {};
-    $("profileDetails").innerHTML=`
-      <p><strong>الاسم:</strong> ${safeText(p.name || currentUser.email)}</p>
-      <p><strong>الهاتف:</strong> ${safeText(p.phone || "غير مسجل")}</p>
-      <p><strong>البريد:</strong> ${safeText(currentUser.email)}</p>
-      <p><strong>نوع الحساب:</strong> ${safeText(p.role || "غير محدد")}</p>
-      <p><strong>الاعتماد:</strong> ${p.approved===true?"معتمد":"غير معتمد"}</p>
-    `;
-  }else{
-    forms.classList.remove("hidden");
-    box.classList.add("hidden");
-  }
-}
-
-function updateHeader(){
-  $("headerUser").textContent=currentUser
-    ? "مرحباً "+((currentProfile && currentProfile.name)||currentUser.email)
-    : "مرحباً بك في نقلة";
-  $("statAccount").textContent=currentUser?"مسجل":"زائر";
-  $("statConnection").textContent=firebaseReady?"متصل بالخدمة":"بانتظار الإعداد";
-}
-
-// =====================================
-// 4 - الخريطة والعناوين
-// =====================================
-let map=null;
-let pickupMarker=null;
-let deliveryMarker=null;
-let routeLayer=null;
-let pickupCoords=null;
-let deliveryCoords=null;
-let selectingPoint="pickup";
-
-function initMap(){
-  if(map || !$("map") || !window.L) return;
-
-  map=L.map("map").setView([26.8206,30.8025],6);
-
-  L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png",{
-    maxZoom:19,
-    attribution:"© OpenStreetMap"
-  }).addTo(map);
-  
-  map.on("click", async function(event){
-    const coords=[event.latlng.lat,event.latlng.lng];
-
-    if(selectingPoint==="pickup"){
-      pickupCoords=coords;
-      if(pickupMarker) map.removeLayer(pickupMarker);
-      pickupMarker=L.marker(coords).addTo(map).bindPopup("مكان التحميل").openPopup();
-      await reverseGeocode(coords,"pickup");
-    }else{
-      deliveryCoords=coords;
-      if(deliveryMarker) map.removeLayer(deliveryMarker);
-      deliveryMarker=L.marker(coords).addTo(map).bindPopup("مكان التسليم").openPopup();
-      await reverseGeocode(coords,"delivery");
+   if(u){
+    try{
+     const r=await call('getMyProfile');
+     currentProfile=r.profile||null;
+    }catch(e){
+     console.warn(e);
     }
 
-    calculateRoute();
+    $('authState').textContent=u.email||'مستخدم مسجل';
+
+    $('homeRole').textContent=
+     currentProfile?.role==='driver'?'سائق':
+     currentProfile?.role==='admin'?'إدارة':'عميل';
+
+    loadMyOrders().catch(()=>{});
+   }else{
+    $('authState').textContent='زائر';
+    $('homeRole').textContent='زائر';
+   }
   });
+
+ }catch(e){
+  $('authState').textContent='تعذر الاتصال';
+  console.error(e);
+ }
 }
 
-function setPointMode(point){
-  selectingPoint=point==="delivery"?"delivery":"pickup";
-  showMessage(
-    "mapMessage",
-    selectingPoint==="pickup"
-      ?"اضغط على الخريطة لتحديد مكان التحميل."
-      :"اضغط على الخريطة لتحديد مكان التسليم.",
-    "success"
+async function signUp(){
+ try{
+  const email=$('email').value.trim();
+  const password=$('password').value;
+
+  if(password.length<8){
+   throw Error('كلمة المرور يجب ألا تقل عن 8 أحرف');
+  }
+
+  await auth.createUserWithEmailAndPassword(email,password);
+  msg('accountMsg','تم إنشاء الحساب. أكمل بياناتك.','success');
+
+ }catch(e){
+  msg('accountMsg',e.message,'error');
+ }
+}
+
+async function signIn(){
+ try{
+  await auth.signInWithEmailAndPassword(
+   $('email').value.trim(),
+   $('password').value
   );
+  msg('accountMsg','تم تسجيل الدخول','success');
+ }catch(e){
+  msg('accountMsg',e.message,'error');
+ }
 }
 
-function getAddressInput(point){
-  return $(point==="delivery"?"deliveryAddress":"pickupAddress");
+async function signOutUser(){
+ try{
+  await auth.signOut();
+  msg('accountMsg','تم تسجيل الخروج','success');
+ }catch(e){
+  msg('accountMsg',e.message,'error');
+ }
 }
 
-async function findAddress(point){
-  const input=getAddressInput(point);
-  if(!input || !input.value.trim()){
-    showMessage("mapMessage","اكتب العنوان أولاً.","error");
-    return;
+async function saveProfile(){
+ try{
+  await call('saveMyProfile',{
+   name:$('profileName').value.trim(),
+   phone:$('profilePhone').value.trim(),
+   role:$('profileRole').value
+  });
+
+  msg(
+   'accountMsg',
+   'تم حفظ البيانات. صلاحية السائق تتطلب اعتماد الإدارة.',
+   'success'
+  );
+
+ }catch(e){
+  msg('accountMsg',e.message,'error');
+ }
+}
+
+async function createOrder(){
+ try{
+  const payload={
+   pickup:$('pickup').value.trim(),
+   dropoff:$('dropoff').value.trim(),
+   vehicle:$('vehicle').value,
+   cargo:$('cargo').value.trim(),
+   weight:Number($('weight').value),
+   refrigerated:$('refrigerated').value==='true',
+   temperature:$('temperature').value.trim(),
+   price:Number($('price').value),
+   details:$('details').value.trim()
+  };
+
+  if(
+   !payload.pickup||
+   !payload.dropoff||
+   !payload.cargo||
+   !payload.weight||
+   !payload.price
+  ){
+   throw Error('أكمل بيانات الاستلام والتسليم والحمولة والوزن والسعر');
   }
 
-  showMessage("mapMessage","جارٍ البحث عن العنوان…","");
+  const r=await call('createOrder',payload);
 
-  try{
-    const url="https://nominatim.openstreetmap.org/search?format=json&limit=1&countrycodes=eg&q="
-      +encodeURIComponent(input.value.trim());
+  msg(
+   'requestMsg',
+   'تم إنشاء الطلب برقم: '+r.orderId,
+   'success'
+  );
 
-    const response=await fetch(url,{
-      headers:{"Accept-Language":"ar"}
-    });
-    if(!response.ok) throw new Error("تعذر الاتصال بخدمة البحث عن العناوين.");
+  loadMyOrders();
 
-    const results=await response.json();
-    if(!results.length){
-      showMessage("mapMessage","لم نعثر على العنوان. جرّب كتابة اسم المنطقة أو المدينة بشكل أوضح.","error");
-      return;
-    }
-
-    const result=results[0];
-    const coords=[Number(result.lat),Number(result.lon)];
-
-    if(point==="delivery"){
-      deliveryCoords=coords;
-      if(deliveryMarker) map.removeLayer(deliveryMarker);
-      deliveryMarker=L.marker(coords).addTo(map).bindPopup("مكان التسليم");
-    }else{
-      pickupCoords=coords;
-      if(pickupMarker) map.removeLayer(pickupMarker);
-      pickupMarker=L.marker(coords).addTo(map).bindPopup("مكان التحميل");
-    }
-
-    map.setView(coords,13);
-    await calculateRoute();
-    showMessage("mapMessage","تم تحديد العنوان على الخريطة.","success");
-  }catch(error){
-    console.error(error);
-    showMessage("mapMessage","حصل خطأ أثناء البحث عن العنوان. حدّد المكان بالضغط على الخريطة.","error");
-  }
+ }catch(e){
+  msg('requestMsg',e.message,'error');
+ }
 }
 
-async function reverseGeocode(coords,point){
-  try{
-    const url="https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat="
-      +encodeURIComponent(coords[0])+"&lon="+encodeURIComponent(coords[1]);
+async function submitDriverApplication(){
+ try{
+  await call('submitDriverApplication',{
+   licenseNo:$('licenseNo').value.trim(),
+   vehicleNo:$('vehicleNo').value.trim(),
+   vehicle:$('driverVehicle').value,
+   refrigerated:$('driverRefrigerated').value==='true'
+  });
 
-    const response=await fetch(url,{
-      headers:{"Accept-Language":"ar"}
-    });
-    if(!response.ok) return;
+  msg(
+   'driverMsg',
+   'تم إرسال طلب الاعتماد للإدارة',
+   'success'
+  );
 
-    const result=await response.json();
-    const input=getAddressInput(point);
-    if(input && result.display_name){
-      input.value=result.display_name;
-    }
-  }catch(error){
-    console.warn("تعذر تحويل الإحداثيات إلى عنوان:",error);
-  }
+ }catch(e){
+  msg('driverMsg',e.message,'error');
+ }
 }
 
-async function calculateRoute(){
-  if(!pickupCoords || !deliveryCoords) return;
+async function loadAvailableOrders(){
+ const box=$('availableOrders');
+ box.innerHTML='جارٍ التحميل...';
 
-  try{
-    const start=pickupCoords[1]+","+pickupCoords[0];
-    const end=deliveryCoords[1]+","+deliveryCoords[0];
-    const url="https://router.project-osrm.org/route/v1/driving/"
-      +start+";"+end+"?overview=full&geometries=geojson";
+ try{
+  const r=await call('listAvailableOrders');
 
-    const response=await fetch(url);
-    if(!response.ok) throw new Error("تعذر حساب المسار.");
+  box.innerHTML=(r.orders||[]).map(o=>`
+   <div class="item">
+    <h3>${esc(o.pickup)} ← ${esc(o.dropoff)}</h3>
+    <span class="tag">${esc(o.vehicle)}</span>
+    <span class="tag">${esc(o.cargo)}</span>
+    <p>
+     الوزن: ${esc(o.weight)} طن —
+     السعر: ${money(o.price)} جنيه
+    </p>
+    ${o.refrigerated?'<span class="tag">مبرد</span>':''}
+    <button onclick="acceptOrder('${esc(o.id)}')">قبول الطلب</button>
+   </div>
+  `).join('')||'لا توجد طلبات متاحة حالياً';
 
-    const data=await response.json();
-    if(data.code!=="Ok" || !data.routes || !data.routes.length){
-      showMessage("mapMessage","لم نتمكن من حساب طريق بين النقطتين.","error");
-      return;
-    }
-
-    const route=data.routes[0];
-    const distanceKm=route.distance/1000;
-    const durationMinutes=route.duration/60;
-
-    if(routeLayer) map.removeLayer(routeLayer);
-    routeLayer=L.geoJSON(route.geometry,{
-      style:{color:"#d5ad55",weight:5,opacity:.9}
-    }).addTo(map);
-
-    map.fitBounds(routeLayer.getBounds(),{padding:[24,24]});
-
-    const info=$("routeInfo");
-    if(info){
-      info.textContent=
-        "المسافة التقريبية: "+distanceKm.toFixed(1)+" كم"
-        +" — زمن القيادة التقديري: "+Math.round(durationMinutes)+" دقيقة";
-    }
-
-    showMessage("mapMessage","تم حساب المسار التقريبي.","success");
-  }catch(error){
-    console.error(error);
-    showMessage("mapMessage","تعذر حساب المسار حالياً. جرّب مرة أخرى بعد قليل.","error");
-  }
+ }catch(e){
+  box.textContent=e.message;
+ }
 }
 
-function clearMapRoute(){
-  if(routeLayer && map) map.removeLayer(routeLayer);
-  if(pickupMarker && map) map.removeLayer(pickupMarker);
-  if(deliveryMarker && map) map.removeLayer(deliveryMarker);
-
-  routeLayer=null;
-  pickupMarker=null;
-  deliveryMarker=null;
-  pickupCoords=null;
-  deliveryCoords=null;
-
-  const pickup=getAddressInput("pickup");
-  const delivery=getAddressInput("delivery");
-  const info=$("routeInfo");
-
-  if(pickup) pickup.value="";
-  if(delivery) delivery.value="";
-  if(info) info.textContent="";
-
-  if(map) map.setView([26.8206,30.8025],6);
-  showMessage("mapMessage","تم مسح العناوين والمسار.","success");
+async function acceptOrder(orderId){
+ try{
+  await call('acceptOrder',{orderId});
+  alert('تم تسجيل قبولك للطلب');
+  loadAvailableOrders();
+  loadMyOrders();
+ }catch(e){
+  alert(e.message);
+ }
 }
 
-// =====================================
-// 5 - تشغيل الخريطة عند فتح الصفحة
-// =====================================
-window.addEventListener("load",function(){
-  initMap();
+async function loadMyOrders(){
+ if(!currentUser)return;
+
+ const box=$('myOrders');
+ if(!box)return;
+
+ box.innerHTML='جارٍ التحميل...';
+
+ try{
+  const r=await call('listMyOrders');
+
+  box.innerHTML=(r.orders||[]).map(o=>`
+   <div class="item">
+    <h3>${esc(o.pickup)} ← ${esc(o.dropoff)}</h3>
+    <span class="tag">${esc(o.status)}</span>
+    <p>
+     ${esc(o.vehicle)} —
+     ${esc(o.cargo)} —
+     ${money(o.price)} جنيه
+    </p>
+   </div>
+  `).join('')||'لا توجد طلبات بعد';
+
+  $('homeOrders').textContent=(r.orders||[]).length;
+
+ }catch(e){
+  box.textContent=e.message;
+ }
+}
+
+async function loadWallet(){
+ const b=$('walletBalance');
+ const l=$('walletLedger');
+
+ if(!b||!l)return;
+
+ try{
+  const r=await call('getMyWallet');
+  b.textContent=money(r.balance);
+
+  l.innerHTML=(r.entries||[]).map(x=>`
+   <div class="item">
+    ${esc(x.description||x.type)} —
+    ${money(x.amount)} جنيه
+    <span class="muted">${esc(x.createdAt||'')}</span>
+   </div>
+  `).join('')||'لا توجد حركات مسجلة';
+
+ }catch(e){
+  b.textContent='غير متاح';
+  l.textContent=e.message;
+ }
+}
+
+async function loadAdmin(){
+ try{
+  const r=await call('adminDashboard');
+
+  $('adminPending').textContent=r.pendingOrders;
+  $('adminActive').textContent=r.activeOrders;
+  $('adminDrivers').textContent=r.pendingDrivers;
+
+  $('adminContent').innerHTML=(r.drivers||[]).map(d=>`
+   <div class="item">
+    ${esc(d.name||d.email)} —
+    ${esc(d.vehicle)}
+    <button onclick="approveDriver('${esc(d.uid)}')">اعتماد السائق</button>
+   </div>
+  `).join('');
+
+ }catch(e){
+  $('adminContent').textContent=e.message;
+ }
+}
+
+async function approveDriver(uid){
+ try{
+  await call('adminApproveDriver',{uid});
+  alert('تم اعتماد السائق');
+  loadAdmin();
+ }catch(e){
+  alert(e.message);
+ }
+}
+
+document.querySelectorAll('nav button').forEach(b=>{
+ b.addEventListener('click',()=>{
+  const id=b.getAttribute('onclick')?.match(/'([^']+)'/)?.[1];
+
+  if(id==='wallet')loadWallet();
+  if(id==='admin')loadAdmin();
+  if(id==='driver')loadAvailableOrders();
+ });
 });
 
-// إغلاق الملف
+boot();
 </script>
 </body>
-</html>
+  </html>
+    
