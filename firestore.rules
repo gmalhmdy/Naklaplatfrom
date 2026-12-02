@@ -1,0 +1,87 @@
+
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function signedIn() {
+      return request.auth != null;
+    }
+
+    function myUser() {
+      return get(
+        /databases/$(database)/documents/users/$(request.auth.uid)
+      ).data;
+    }
+
+    function isAdmin() {
+      return signedIn()
+        && myUser().role == "admin"
+        && myUser().disabled != true;
+    }
+
+    function isOwner(userId) {
+      return signedIn()
+        && request.auth.uid == userId;
+    }
+
+    // بيانات المستخدمين
+    match /users/{userId} {
+      allow read: if isOwner(userId) || isAdmin();
+
+      // لا يسمح للعميل بتعديل صلاحياته أو حالته الإدارية
+      allow create: if isOwner(userId)
+        && request.resource.data.uid == request.auth.uid
+        && request.resource.data.role == "customer";
+
+      allow update: if isAdmin()
+        || (
+          isOwner(userId)
+          && request.resource.data.role == resource.data.role
+          && request.resource.data.driverStatus == resource.data.driverStatus
+          && request.resource.data.disabled == resource.data.disabled
+        );
+
+      allow delete: if isAdmin();
+    }
+
+    // طلبات النقل
+    match /orders/{orderId} {
+      allow read: if signedIn()
+        && (
+          resource.data.customerId == request.auth.uid
+          || resource.data.driverId == request.auth.uid
+          || isAdmin()
+        );
+
+      // إنشاء الطلبات وتغيير حالاتها يتم من خلال الخادم
+      allow create, update, delete: if false;
+    }
+
+    // المحافظ
+    match /wallets/{userId} {
+      allow read: if isOwner(userId) || isAdmin();
+
+      // جميع التعديلات المالية تتم من الخادم فقط
+      allow create, update, delete: if false;
+
+      match /entries/{entryId} {
+        allow read: if isOwner(userId) || isAdmin();
+        allow write: if false;
+      }
+    }
+
+    // طلبات انضمام السائقين
+    match /driverApplications/{userId} {
+      allow read: if isOwner(userId) || isAdmin();
+
+      // إنشاء الطلب وتعديله يتمان من خلال الخادم
+      allow write: if false;
+    }
+
+    // منع الوصول إلى أي مستند غير محدد هنا
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}
