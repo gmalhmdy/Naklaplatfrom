@@ -752,10 +752,13 @@ export const updateOrderStatus = onCall(async req => {
     in_transit: "delivered"
   };
 
-  if (!orderId || !allowedTransitions[nextStatus]) {
+  const currentStatus = Object.keys(allowedTransitions)
+    .find(status => allowedTransitions[status] === nextStatus);
+
+  if (!orderId || !currentStatus) {
     throw new HttpsError(
       "invalid-argument",
-      "حالة الرحلة غير صحيحة"
+      "حالة الرحلة التالية غير صحيحة"
     );
   }
 
@@ -780,6 +783,7 @@ export const updateOrderStatus = onCall(async req => {
     if (
       user.disabled === true ||
       user.role !== "driver" ||
+      user.driverStatus !== "approved" ||
       order.driverId !== uid
     ) {
       throw new HttpsError(
@@ -788,18 +792,19 @@ export const updateOrderStatus = onCall(async req => {
       );
     }
 
-    if (order.status !== nextStatus) {
+    if (order.status !== currentStatus) {
       throw new HttpsError(
         "failed-precondition",
         "تسلسل حالات الرحلة غير صحيح"
       );
     }
 
+    const updatedStatus = allowedTransitions[currentStatus];
+
     tx.update(ref, {
-      status: allowedTransitions[nextStatus],
+      status: updatedStatus,
       updatedAt: FieldValue.serverTimestamp(),
-      [`${allowedTransitions[nextStatus]}At`]:
-        FieldValue.serverTimestamp()
+      [`${updatedStatus}At`]: FieldValue.serverTimestamp()
     });
   });
 
@@ -810,4 +815,99 @@ export const updateOrderStatus = onCall(async req => {
 // نهاية الإصدار الأول
 // لا توجد وظيفة عامة لإنشاء مدير
 // ======================================
-                              
+
+// ======================================
+// 13. إلغاء طلب مفتوح بواسطة صاحبه
+// ======================================
+
+export const cancelOrder = onCall(async req => {
+  const uid = uidOf(req);
+  const orderId = clean(req.data?.orderId, 100);
+  const reason = clean(req.data?.reason, 500);
+
+  if (!orderId) {
+    throw new HttpsError("invalid-argument", "رقم الطلب مطلوب");
+  }
+
+  const ref = orders.doc(orderId);
+
+  await db.runTransaction(async tx => {
+    const snap = await tx.get(ref);
+
+    if (!snap.exists) {
+      throw new HttpsError("not-found", "الطلب غير موجود");
+    }
+
+    const order = snap.data()!;
+
+    if (order.customerId !== uid) {
+      throw new HttpsError("permission-denied", "يمكن لصاحب الطلب فقط إلغاؤه");
+    }
+
+    if (order.status !== "open") {
+      throw new HttpsError(
+        "failed-precondition",
+        "لا يمكن إلغاء الطلب بعد قبوله من السائق"
+      );
+    }
+
+    tx.update(ref, {
+      status: "cancelled",
+      cancellationReason: reason,
+      cancelledBy: uid,
+      cancelledAt: FieldValue.serverTimestamp(),
+      updatedAt: FieldValue.serverTimestamp()
+    });
+  });
+
+  return { ok: true, message: "تم إلغاء الطلب" };
+});
+
+// ======================================
+// 14. زيادة سعر الطلب المفتوح بمقدار 20 جنيهاً
+// ======================================
+
+export const raiseOrderPrice = onCall(async req => {
+  const uid = uidOf(req);
+  const orderId = clean(req.data?.orderId, 100);
+
+  if (!orderId) {
+    throw new HttpsError("invalid-argument", "رقم الطلب مطلوب");
+  }
+
+  const ref = orders.doc(orderId);
+  let newPrice = 0;
+
+  await db.runTransaction(async tx => {
+    const snap = await tx.get(ref);
+
+    if (!snap.exists) {
+      throw new HttpsError("not-found", "الطلب غير موجود");
+    }
+
+    const order = snap.data()!;
+
+    if (order.customerId !== uid) {
+      throw new HttpsError("permission-denied", "لا تملك صلاحية تعديل هذا الطلب");
+    }
+
+    if (order.status !== "open") {
+      throw new HttpsError(
+        "failed-precondition",
+        "يمكن تعديل السعر قبل قبول السائق فقط"
+      );
+    }
+
+    const currentPrice = positive(order.price);
+    newPrice = money(currentPrice + 20);
+
+    tx.update(ref, {
+      price: newPrice,
+      priceUpdatedAt: FieldValue.serverTimestamp(),
+      updatedAt: FieldValue.serverTimestamp()
+    });
+  });
+
+  return { ok: true, price: newPrice };
+});
+
