@@ -74,3 +74,29 @@ CREATE TABLE IF NOT EXISTS wallet_entries (
 CREATE INDEX IF NOT EXISTS wallet_entries_uid_idx ON wallet_entries(uid, created_at);
 
 CREATE UNIQUE INDEX IF NOT EXISTS wallet_commission_once_per_order ON wallet_entries(order_id) WHERE type='commission';
+
+-- Atomic commission collection: accepting an order, debiting the wallet and
+-- recording the ledger entry happen in the same SQLite statement/transaction.
+CREATE TRIGGER IF NOT EXISTS collect_commission_on_order_accept
+AFTER UPDATE OF status ON orders
+WHEN OLD.status='open' AND NEW.status='accepted'
+BEGIN
+  SELECT CASE
+    WHEN NOT EXISTS (
+      SELECT 1 FROM wallets
+      WHERE uid=NEW.driver_id AND balance>=NEW.commission
+    )
+    THEN RAISE(ABORT, 'رصيد المحفظة لا يكفي لدفع العمولة')
+  END;
+
+  UPDATE wallets
+  SET balance=balance-NEW.commission, updated_at=datetime('now')
+  WHERE uid=NEW.driver_id AND balance>=NEW.commission;
+
+  INSERT INTO wallet_entries(
+    id, uid, order_id, type, description, amount, balance_after
+  )
+  SELECT lower(hex(randomblob(16))), NEW.driver_id, NEW.id,
+         'commission', 'عمولة قبول طلب نقل', -NEW.commission, balance
+  FROM wallets WHERE uid=NEW.driver_id;
+END;
