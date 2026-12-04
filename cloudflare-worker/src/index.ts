@@ -1,0 +1,165 @@
+import { jwtVerify, createRemoteJWKSet } from "jose";
+
+interface Env {
+  DB: D1Database;
+  FIREBASE_PROJECT_ID: string;
+  ADMIN_UID: string;
+}
+const VEHICLES = ["ربع نقل", "نصف نقل", "فرداني", "نقل ثقيل"];
+const COMMISSION_RATE = 0.10;
+const jwks = createRemoteJWKSet(new URL("https://www.googleapis.com/service_accounts/v1/jwk/securetoken@system.gserviceaccount.com"));
+
+function json(data: unknown, status = 200) {
+  return new Response(JSON.stringify(data), { status, headers: { "content-type": "application/json; charset=utf-8", "access-control-allow-origin": "*", "access-control-allow-headers": "authorization, content-type", "access-control-allow-methods": "POST, OPTIONS" } });
+}
+function clean(v: unknown, max = 300): string { return typeof v === "string" ? v.trim().slice(0, max) : ""; }
+function positive(v: unknown): number { const n = Number(v); if (!Number.isFinite(n) || n <= 0 || n > 100000000) throw new Error("قيمة رقمية غير صحيحة"); return n; }
+function id(): string { return crypto.randomUUID().replaceAll("-", ""); }
+async function authenticate(req: Request, env: Env) {
+  const token = req.headers.get("authorization")?.replace(/^Bearer\s+/i, "");
+  if (!token) throw new Error("سجل الدخول أولاً");
+  const { payload } = await jwtVerify(token, jwks, { issuer: `https://securetoken.google.com/${env.FIREBASE_PROJECT_ID}`, audience: env.FIREBASE_PROJECT_ID });
+  if (!payload.sub) throw new Error("تعذر التحقق من الحساب");
+  return { uid: String(payload.sub), email: String(payload.email || "") };
+}
+async function profile(env: Env, uid: string) {
+  const p = await env.DB.prepare("SELECT * FROM users WHERE uid=?").bind(uid).first<any>();
+  if (!p) throw new Error("أكمل بيانات الحساب أولاً");
+  if (p.disabled) throw new Error("الحساب موقوف");
+  return p;
+}
+async function admin(env: Env, uid: string) {
+  const p = await profile(env, uid);
+  if (p.role !== "admin" || (env.ADMIN_UID && uid !== env.ADMIN_UID)) throw new Error("هذه العملية للإدارة فقط");
+  return p;
+}
+async function handle(name: string, d: any, auth: {uid:string,email:string}, env: Env): Promise<any> {
+ const uid=auth.uid;
+ switch(name) {
+ case "getMyProfile": {
+   const p=await env.DB.prepare("SELECT uid,email,name,phone,role,driver_status AS driverStatus,disabled FROM users WHERE uid=?").bind(uid).first();
+   return {profile:p||null};
+ }
+ case "saveMyProfile": {
+   const name=clean(d.name,100), phone=clean(d.phone,30);
+   if(!name||!phone) throw new Error("الاسم ورقم الهاتف مطلوبان");
+   const old=await env.DB.prepare("SELECT * FROM users WHERE uid=?").bind(uid).first<any>();
+   if(old?.disabled) throw new Error("الحساب موقوف");
+   const role=old?.role==="admin"||old?.role==="driver"?old.role:"customer";
+   await env.DB.prepare("INSERT INTO users(uid,email,name,phone,role,driver_status) VALUES(?,?,?,?,?,?) ON CONFLICT(uid) DO UPDATE SET name=excluded.name,phone=excluded.phone,email=excluded.email,updated_at=datetime('now')").bind(uid,auth.email||old?.email||"",name,phone,role,old?.driver_status||"none").run();
+   return {ok:true};
+ }
+ case "createOrder": {
+   const p=await profile(env,uid); if(p.role!=="customer") throw new Error("إنشاء الطلبات متاح للعملاء فقط");
+   const pickup=clean(d.pickup),dropoff=clean(d.dropoff),cargo=clean(d.cargo),vehicle=clean(d.vehicle,30),weight=positive(d.weight),price=positive(d.price),refrigerated=d.refrigerated===true,temperature=refrigerated?clean(d.temperature,50):"";
+   if(!pickup||!dropoff||!cargo||!VEHICLES.includes(vehicle)) throw new Error("بيانات الطلب غير صحيحة");
+   if(refrigerated&&!temperature) throw new Error("حدد درجة الحرارة المطلوبة للشحنة");
+   const orderId=id();
+   await env.DB.prepare("INSERT INTO orders(id,customer_id,pickup,dropoff,cargo,vehicle,weight,price,refrigerated,temperature,details) VALUES(?,?,?,?,?,?,?,?,?,?,?)").bind(orderId,uid,pickup,dropoff,cargo,vehicle,weight,price,refrigerated?1:0,temperature,clean(d.details,1000)).run();
+   return {ok:true,orderId};
+ }
+ case "submitDriverApplication": {
+   const p=await profile(env,uid); if(p.role==="driver"&&p.driver_status==="approved") throw new Error("أنت سائق معتمد بالفعل");
+   const license=clean(d.licenseNo,80),vehicleNo=clean(d.vehicleNo,40),vehicle=clean(d.vehicle,30);
+   if(!license||!vehicleNo||!VEHICLES.includes(vehicle)) throw new Error("بيانات الرخصة والمركبة غير مكتملة");
+   await env.DB.batch([
+    env.DB.prepare("INSERT INTO driver_applications(uid,license_no,vehicle_no,vehicle,refrigerated,status) VALUES(?,?,?,?,?,'pending') ON CONFLICT(uid) DO UPDATE SET license_no=excluded.license_no,vehicle_no=excluded.vehicle_no,vehicle=excluded.vehicle,refrigerated=excluded.refrigerated,status='pending',updated_at=datetime('now')").bind(uid,license,vehicleNo,vehicle,d.refrigerated===true?1:0),
+    env.DB.prepare("UPDATE users SET driver_status='pending',updated_at=datetime('now') WHERE uid=?").bind(uid)
+   ]);
+   return {ok:true};
+ }
+ case "listAvailableOrders": {
+   const p=await profile(env,uid); if(p.role!=="driver"||p.driver_status!=="approved") throw new Error("يجب اعتماد حساب السائق أولاً");
+   const a=await env.DB.prepare("SELECT * FROM driver_applications WHERE uid=? AND status='approved'").bind(uid).first<any>();
+   if(!a) throw new Error("بيانات اعتماد السائق غير مكتملة");
+   const rows=await env.DB.prepare("SELECT * FROM orders WHERE status='open' AND vehicle=? AND (refrigerated=0 OR ?=1) ORDER BY created_at DESC LIMIT 100").bind(a.vehicle,a.refrigerated).all<any>();
+   return {orders:rows.results.map(o=>({...o,id:o.id,customerId:o.customer_id,driverId:o.driver_id,refrigerated:!!o.refrigerated}))};
+ }
+ case "listMyOrders": {
+   await profile(env,uid);
+   const rows=await env.DB.prepare("SELECT * FROM orders WHERE customer_id=? OR driver_id=? ORDER BY created_at DESC LIMIT 100").bind(uid,uid).all<any>();
+   return {orders:rows.results.map(o=>({...o,id:o.id,customerId:o.customer_id,driverId:o.driver_id,refrigerated:!!o.refrigerated}))};
+ }
+ case "getMyWallet": {
+   await profile(env,uid);
+   const w=await env.DB.prepare("SELECT balance FROM wallets WHERE uid=?").bind(uid).first<any>();
+   const rows=await env.DB.prepare("SELECT id,order_id AS orderId,type,description,amount,balance_after AS balanceAfter,created_at AS createdAt FROM wallet_entries WHERE uid=? ORDER BY created_at DESC LIMIT 50").bind(uid).all<any>();
+   return {balance:Number(w?.balance||0),entries:rows.results};
+ }
+ case "acceptOrder": {
+   const p=await profile(env,uid); const a=await env.DB.prepare("SELECT * FROM driver_applications WHERE uid=?").bind(uid).first<any>();
+   if(p.role!=="driver"||p.driver_status!=="approved"||!a||a.status!=="approved") throw new Error("السائق غير معتمد أو الحساب موقوف");
+   const orderId=clean(d.orderId,100); if(!orderId) throw new Error("رقم الطلب مطلوب");
+   const o=await env.DB.prepare("SELECT * FROM orders WHERE id=? AND status='open'").bind(orderId).first<any>();
+   if(!o) throw new Error("الطلب لم يعد متاحاً");
+   if(o.vehicle!==a.vehicle||(o.refrigerated&&!a.refrigerated)) throw new Error("المركبة غير مناسبة للطلب");
+   const commission=Math.round(Number(o.price)*COMMISSION_RATE*100)/100, entry=id();
+   const w=await env.DB.prepare("SELECT balance FROM wallets WHERE uid=?").bind(uid).first<any>();
+   if(!w||Number(w.balance)<commission) throw new Error("رصيد المحفظة لا يكفي لدفع العمولة");
+   const results=await env.DB.batch([
+    env.DB.prepare("UPDATE orders SET status='accepted',driver_id=?,commission=?,accepted_at=datetime('now'),updated_at=datetime('now') WHERE id=? AND status='open' AND EXISTS(SELECT 1 FROM wallets WHERE uid=? AND balance>=?)").bind(uid,commission,orderId,uid,commission),
+    env.DB.prepare("UPDATE wallets SET balance=balance-?,updated_at=datetime('now') WHERE uid=? AND balance>=? AND EXISTS(SELECT 1 FROM orders WHERE id=? AND status='accepted' AND driver_id=?)").bind(commission,uid,commission,orderId,uid),
+    env.DB.prepare("INSERT INTO wallet_entries(id,uid,order_id,type,description,amount,balance_after) SELECT ?,?,?, 'commission','driver commission',-?,balance FROM wallets WHERE uid=? AND EXISTS(SELECT 1 FROM orders WHERE id=? AND status='accepted' AND driver_id=?)").bind(entry,uid,orderId,commission,uid,orderId,uid)
+   ]);
+   const check=await env.DB.prepare("SELECT driver_id FROM orders WHERE id=?").bind(orderId).first<any>();
+   if(check?.driver_id!==uid) throw new Error("الطلب سبق أن قبله سائق آخر أو لم تكتمل العملية");
+   return {ok:true,message:"تم قبول الطلب وخصم العمولة"};
+ }
+ case "updateOrderStatus": {
+   const next=clean(d.status,30), transitions:any={accepted:"loading",loading:"in_transit",in_transit:"delivered"};
+   const current=Object.keys(transitions).find(k=>transitions[k]===next),orderId=clean(d.orderId,100);
+   if(!current||!orderId) throw new Error("حالة الرحلة التالية غير صحيحة");
+   const p=await profile(env,uid); if(p.role!=="driver"||p.driver_status!=="approved") throw new Error("لا تملك صلاحية تحديث هذه الرحلة");
+   const r=await env.DB.prepare("UPDATE orders SET status=?,updated_at=datetime('now'),loading_at=CASE WHEN ?='loading' THEN datetime('now') ELSE loading_at END,in_transit_at=CASE WHEN ?='in_transit' THEN datetime('now') ELSE in_transit_at END,delivered_at=CASE WHEN ?='delivered' THEN datetime('now') ELSE delivered_at END WHERE id=? AND driver_id=? AND status=?").bind(next,next,next,next,orderId,uid,current).run();
+   if(!r.meta.changes) throw new Error("تسلسل حالات الرحلة غير صحيح أو لا تملك صلاحية تحديثها");
+   return {ok:true};
+ }
+ case "cancelOrder": {
+   await profile(env,uid); const orderId=clean(d.orderId,100); if(!orderId) throw new Error("رقم الطلب مطلوب");
+   const r=await env.DB.prepare("UPDATE orders SET status='cancelled',cancellation_reason=?,cancelled_by=?,updated_at=datetime('now') WHERE id=? AND customer_id=? AND status='open'").bind(clean(d.reason,500),uid,orderId,uid).run();
+   if(!r.meta.changes) throw new Error("لا يمكن إلغاء الطلب؛ ربما قُبل بالفعل أو لا تملكه");
+   return {ok:true,message:"تم إلغاء الطلب"};
+ }
+ case "raiseOrderPrice": {
+   await profile(env,uid); const orderId=clean(d.orderId,100); if(!orderId) throw new Error("رقم الطلب مطلوب");
+   const r=await env.DB.prepare("UPDATE orders SET price=price+20,updated_at=datetime('now') WHERE id=? AND customer_id=? AND status='open'").bind(orderId,uid,uid).run();
+   if(!r.meta.changes) throw new Error("يمكن تعديل السعر قبل قبول السائق فقط");
+   const o=await env.DB.prepare("SELECT price FROM orders WHERE id=?").bind(orderId).first<any>();
+   return {ok:true,price:o?.price};
+ }
+ case "adminDashboard": {
+   await admin(env,uid);
+   const [pending,active,drivers]=await Promise.all([
+    env.DB.prepare("SELECT COUNT(*) n FROM orders WHERE status='open'").first<any>(),
+    env.DB.prepare("SELECT COUNT(*) n FROM orders WHERE status IN ('accepted','loading','in_transit')").first<any>(),
+    env.DB.prepare("SELECT a.*,u.name,u.email FROM driver_applications a JOIN users u ON u.uid=a.uid WHERE a.status='pending' LIMIT 100").all<any>()
+   ]);
+   return {pendingOrders:pending?.n||0,activeOrders:active?.n||0,pendingDrivers:drivers.results};
+ }
+ case "adminApproveDriver":
+ case "adminRejectDriver": {
+   await admin(env,uid); const target=clean(d.uid,128); if(!target||target===uid) throw new Error("معرف السائق غير صحيح");
+   const status=name==="adminApproveDriver"?"approved":"rejected";
+   const app=await env.DB.prepare("SELECT uid FROM driver_applications WHERE uid=? AND status='pending'").bind(target).first();
+   if(!app) throw new Error("طلب السائق غير موجود أو تمت مراجعته");
+   await env.DB.batch([
+    env.DB.prepare("UPDATE driver_applications SET status=?,rejection_reason=?,reviewed_by=?,reviewed_at=datetime('now') WHERE uid=? AND status='pending'").bind(status,clean(d.reason,500),uid,target),
+    env.DB.prepare("UPDATE users SET role=?,driver_status=?,updated_at=datetime('now') WHERE uid=?").bind(status==="approved"?"driver":"customer",status,target)
+   ]);
+   return {ok:true};
+ }
+ default: throw new Error("العملية غير معروفة");
+ }
+}
+export default {
+ async fetch(req: Request, env: Env): Promise<Response> {
+  if(req.method==="OPTIONS") return new Response(null,{status:204,headers:{"access-control-allow-origin":"*","access-control-allow-headers":"authorization, content-type","access-control-allow-methods":"POST, OPTIONS"}});
+  const url=new URL(req.url); if(url.pathname==="/health") return json({ok:true,service:"nakla-worker",version:"1.0"});
+  if(req.method!=="POST"||!url.pathname.startsWith("/api/")) return json({error:"المسار غير موجود"},404);
+  try {
+   const auth=await authenticate(req,env), data=await req.json<any>();
+   const result=await handle(url.pathname.slice(5),data?.data||{},auth,env);
+   return json({data:result});
+  } catch(e:any) { return json({error:e?.message||"حدث خطأ غير متوقع"},401); }
+ }
+};
