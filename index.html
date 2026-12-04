@@ -329,13 +329,24 @@ function requireUser(){
  return true;
 }
 
-function call(name,data={}){
- if(!requireUser()){
-  return Promise.reject(new Error('يجب تسجيل الدخول'));
+// اترك العنوان فارغاً حتى يتم نشر Worker وإعداد عنوانه الفعلي.
+const NAKLA_API_BASE = '';
+
+async function call(name,data={}){
+ if(!requireUser()) throw new Error('يجب تسجيل الدخول');
+ if(NAKLA_API_BASE.trim()){
+  const token=await currentUser.getIdToken();
+  const response=await fetch(NAKLA_API_BASE.replace(/\\/$/,'')+'/api/'+encodeURIComponent(name),{
+   method:'POST',
+   headers:{'Authorization':'Bearer '+token,'Content-Type':'application/json'},
+   body:JSON.stringify({data})
+  });
+  const result=await response.json().catch(()=>({error:'استجابة الخادم غير مفهومة'}));
+  if(!response.ok||result.error) throw new Error(result.error||'تعذر تنفيذ الطلب');
+  return result.data;
  }
- return firebase.functions('europe-west1')
-  .httpsCallable(name)(data)
-  .then(r=>r.data);
+ // المسار القديم احتياطي حتى يكتمل نشر Worker وترحيل البيانات.
+ return firebase.functions('europe-west1').httpsCallable(name)(data).then(r=>r.data);
 }
 
 async function boot(){
@@ -652,9 +663,9 @@ async function loadAdmin(){
 
   $('adminPending').textContent=r.pendingOrders;
   $('adminActive').textContent=r.activeOrders;
-  $('adminDrivers').textContent=r.pendingDrivers;
+  $('adminDrivers').textContent=r.pendingDriversCount ?? (r.pendingDrivers||[]).length;
 
-  $('adminContent').innerHTML=(r.drivers||[]).map(d=>`
+  $('adminContent').innerHTML=(r.pendingDrivers||[]).map(d=>`
    <div class="item">
     ${esc(d.name||d.email)} —
     ${esc(d.vehicle)}
