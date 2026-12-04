@@ -596,7 +596,7 @@ export const adminDashboard = onCall(async req => {
         .get(),
 
       orders
-        .where("status", "==", "accepted")
+        .where("status", "in", ["accepted", "loading", "in_transit"])
         .limit(100)
         .get(),
 
@@ -822,6 +822,7 @@ export const updateOrderStatus = onCall(async req => {
 
 export const cancelOrder = onCall(async req => {
   const uid = uidOf(req);
+  await profile(uid);
   const orderId = clean(req.data?.orderId, 100);
   const reason = clean(req.data?.reason, 500);
 
@@ -869,6 +870,7 @@ export const cancelOrder = onCall(async req => {
 
 export const raiseOrderPrice = onCall(async req => {
   const uid = uidOf(req);
+  await profile(uid);
   const orderId = clean(req.data?.orderId, 100);
 
   if (!orderId) {
