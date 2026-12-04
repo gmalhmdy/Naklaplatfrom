@@ -72,3 +72,5 @@ CREATE TABLE IF NOT EXISTS wallet_entries (
 );
 
 CREATE INDEX IF NOT EXISTS wallet_entries_uid_idx ON wallet_entries(uid, created_at);
+
+CREATE UNIQUE INDEX IF NOT EXISTS wallet_commission_once_per_order ON wallet_entries(order_id) WHERE type='commission';
