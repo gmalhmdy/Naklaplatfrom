@@ -333,7 +333,7 @@ function call(name,data={}){
  if(!requireUser()){
   return Promise.reject(new Error('يجب تسجيل الدخول'));
  }
- return firebase.functions()
+ return firebase.functions('europe-west1')
   .httpsCallable(name)(data)
   .then(r=>r.data);
 }
@@ -553,6 +553,11 @@ async function loadMyOrders(){
      ${esc(o.cargo)} —
      ${money(o.price)} جنيه
     </p>
+    ${currentProfile?.role==='driver' && o.driverId===currentUser?.uid && ['accepted','loading','in_transit'].includes(o.status)
+      ? '<button class="gold" onclick="advanceOrder(\''+esc(o.id)+'\',\''+esc(o.status)+'\')">'+
+        (o.status==='accepted'?'بدء التحميل':o.status==='loading'?'بدء السير':'تأكيد التسليم')+
+        '</button>'
+      : ''}
    </div>
   `).join('')||'لا توجد طلبات بعد';
 
@@ -560,6 +565,16 @@ async function loadMyOrders(){
 
  }catch(e){
   box.textContent=e.message;
+ }
+}
+
+async function advanceOrder(orderId,status){
+ try{
+  await call('updateOrderStatus',{orderId,status});
+  alert(status==='in_transit'?'تم تأكيد التسليم':'تم تحديث حالة الرحلة');
+  await loadMyOrders();
+ }catch(e){
+  alert(e.message);
  }
 }
 
@@ -599,12 +614,26 @@ async function loadAdmin(){
    <div class="item">
     ${esc(d.name||d.email)} —
     ${esc(d.vehicle)}
-    <button onclick="approveDriver('${esc(d.uid)}')">اعتماد السائق</button>
+    <div class="actions">
+     <button onclick="approveDriver('${esc(d.uid)}')">اعتماد السائق</button>
+     <button class="danger" onclick="rejectDriver('${esc(d.uid)}')">رفض الطلب</button>
+    </div>
    </div>
   `).join('');
 
  }catch(e){
   $('adminContent').textContent=e.message;
+ }
+}
+
+async function rejectDriver(uid){
+ const reason=prompt('سبب رفض طلب السائق (اختياري):')||'';
+ try{
+  await call('adminRejectDriver',{uid,reason});
+  alert('تم رفض طلب السائق');
+  loadAdmin();
+ }catch(e){
+  alert(e.message);
  }
 }
 
