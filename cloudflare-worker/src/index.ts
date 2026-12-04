@@ -101,15 +101,16 @@ async function handle(name: string, d: any, auth: {uid:string,email:string}, env
    if(!o) throw new Error("الطلب لم يعد متاحاً");
    if(o.vehicle!==a.vehicle||(o.refrigerated&&!a.refrigerated)) throw new Error("المركبة غير مناسبة للطلب");
    const commission=Math.round(Number(o.price)*COMMISSION_RATE*100)/100, entry=id(), claim=id();
-   const w=await env.DB.prepare("SELECT balance FROM wallets WHERE uid=?").bind(uid).first<any>();
-   if(!w||Number(w.balance)<commission) throw new Error("رصيد المحفظة لا يكفي لدفع العمولة");
-   await env.DB.batch([
-    env.DB.prepare("UPDATE wallets SET balance=balance-?,updated_at=datetime('now') WHERE uid=? AND balance>=? AND EXISTS(SELECT 1 FROM orders WHERE id=? AND status='open')").bind(commission,uid,commission,orderId),
-    env.DB.prepare("UPDATE orders SET status='accepted',driver_id=?,commission=?,accepted_at=?,updated_at=datetime('now') WHERE id=? AND status='open' AND changes()=1").bind(uid,commission,claim,orderId),
-    env.DB.prepare("INSERT INTO wallet_entries(id,uid,order_id,type,description,amount,balance_after) SELECT ?,?,?, 'commission','driver commission',-?,balance FROM wallets WHERE uid=? AND EXISTS(SELECT 1 FROM orders WHERE id=? AND driver_id=? AND accepted_at=?)").bind(entry,uid,orderId,commission,uid,orderId,uid,claim)
+   // The order claim is conditional on sufficient balance. D1 batch executes these
+   // statements atomically, so concurrent drivers cannot both claim or pay twice.
+   const results=await env.DB.batch([
+    env.DB.prepare("UPDATE orders SET status='accepted',driver_id=?,commission=?,accepted_at=?,updated_at=datetime('now') WHERE id=? AND status='open' AND EXISTS(SELECT 1 FROM wallets WHERE uid=? AND balance>=?)").bind(uid,commission,claim,orderId,uid,commission),
+    env.DB.prepare("UPDATE wallets SET balance=balance-?,updated_at=datetime('now') WHERE uid=? AND balance>=? AND EXISTS(SELECT 1 FROM orders WHERE id=? AND driver_id=? AND accepted_at=?)").bind(commission,uid,commission,orderId,uid,claim),
+    env.DB.prepare("INSERT INTO wallet_entries(id,uid,order_id,type,description,amount,balance_after) SELECT ?,?,?, 'commission','عمولة قبول طلب نقل',-?,balance FROM wallets WHERE uid=? AND changes()=1 AND EXISTS(SELECT 1 FROM orders WHERE id=? AND driver_id=? AND accepted_at=?)").bind(entry,uid,orderId,commission,uid,orderId,uid,claim)
    ]);
-   const check=await env.DB.prepare("SELECT driver_id,accepted_at FROM orders WHERE id=?").bind(orderId).first<any>();
-   if(check?.driver_id!==uid||check?.accepted_at!==claim) throw new Error("الطلب سبق أن قبله سائق آخر أو تعذر إتمام القبول");
+   if(!results[0]?.meta?.changes || !results[1]?.meta?.changes || !results[2]?.meta?.changes) {
+     throw new Error("تعذر إتمام قبول الطلب والعمولة؛ لم يتم تأكيد العملية");
+   }
    return {ok:true,message:"تم قبول الطلب وخصم العمولة"};
  }
  case "updateOrderStatus": {
@@ -141,7 +142,7 @@ async function handle(name: string, d: any, auth: {uid:string,email:string}, env
     env.DB.prepare("SELECT COUNT(*) n FROM orders WHERE status IN ('accepted','loading','in_transit')").first<any>(),
     env.DB.prepare("SELECT a.*,u.name,u.email FROM driver_applications a JOIN users u ON u.uid=a.uid WHERE a.status='pending' LIMIT 100").all<any>()
    ]);
-   return {pendingOrders:pending?.n||0,activeOrders:active?.n||0,pendingDrivers:drivers.results};
+   return {pendingOrders:pending?.n||0,activeOrders:active?.n||0,pendingDrivers:drivers.results,pendingDriversCount:drivers.results.length};
  }
  case "adminApproveDriver":
  case "adminRejectDriver": {
@@ -167,6 +168,12 @@ export default {
    const auth=await authenticate(req,env), data=await req.json() as any;
    const result=await handle(url.pathname.slice(5),data?.data||{},auth,env);
    return json({data:result});
-  } catch(e:any) { return json({error:e?.message||"حدث خطأ غير متوقع"},401); }
+  } catch(e:any) {
+    const message=String(e?.message||"حدث خطأ غير متوقع");
+    const status=/سجل الدخول|رمز الدخول|token|JWT/i.test(message)?401:
+      /للإدارة فقط|صلاحية|لا تملك|غير معتمد|الحساب موقوف/i.test(message)?403:
+      /حدث خطأ غير متوقع/i.test(message)?500:400;
+    return json({error:message},status);
+  }
  }
 };
