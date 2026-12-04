@@ -104,8 +104,8 @@ async function handle(name: string, d: any, auth: {uid:string,email:string}, env
    const w=await env.DB.prepare("SELECT balance FROM wallets WHERE uid=?").bind(uid).first<any>();
    if(!w||Number(w.balance)<commission) throw new Error("رصيد المحفظة لا يكفي لدفع العمولة");
    await env.DB.batch([
-    env.DB.prepare("UPDATE orders SET status='accepted',driver_id=?,commission=?,accepted_at=?,updated_at=datetime('now') WHERE id=? AND status='open' AND EXISTS(SELECT 1 FROM wallets WHERE uid=? AND balance>=?)").bind(uid,commission,claim,orderId,uid,commission),
-    env.DB.prepare("UPDATE wallets SET balance=balance-?,updated_at=datetime('now') WHERE uid=? AND balance>=? AND EXISTS(SELECT 1 FROM orders WHERE id=? AND driver_id=? AND accepted_at=?)").bind(commission,uid,commission,orderId,uid,claim),
+    env.DB.prepare("UPDATE wallets SET balance=balance-?,updated_at=datetime('now') WHERE uid=? AND balance>=? AND EXISTS(SELECT 1 FROM orders WHERE id=? AND status='open')").bind(commission,uid,commission,orderId),
+    env.DB.prepare("UPDATE orders SET status='accepted',driver_id=?,commission=?,accepted_at=?,updated_at=datetime('now') WHERE id=? AND status='open' AND changes()=1").bind(uid,commission,claim,orderId),
     env.DB.prepare("INSERT INTO wallet_entries(id,uid,order_id,type,description,amount,balance_after) SELECT ?,?,?, 'commission','driver commission',-?,balance FROM wallets WHERE uid=? AND EXISTS(SELECT 1 FROM orders WHERE id=? AND driver_id=? AND accepted_at=?)").bind(entry,uid,orderId,commission,uid,orderId,uid,claim)
    ]);
    const check=await env.DB.prepare("SELECT driver_id,accepted_at FROM orders WHERE id=?").bind(orderId).first<any>();
