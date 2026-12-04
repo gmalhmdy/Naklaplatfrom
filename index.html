@@ -570,8 +570,27 @@ async function loadMyOrders(){
 
 async function advanceOrder(orderId,status){
  try{
-  await call('updateOrderStatus',{orderId,status});
-  alert(status==='in_transit'?'تم تأكيد التسليم':'تم تحديث حالة الرحلة');
+  const nextStatus={
+   accepted:'loading',
+   loading:'in_transit',
+   in_transit:'delivered'
+  }[status];
+
+  if(!nextStatus){
+   throw Error('حالة الرحلة الحالية غير معروفة');
+  }
+
+  await call('updateOrderStatus',{
+   orderId,
+   status:nextStatus
+  });
+
+  alert(
+   nextStatus==='delivered'
+    ? 'تم تأكيد التسليم'
+    : 'تم تحديث حالة الرحلة'
+  );
+
   await loadMyOrders();
  }catch(e){
   alert(e.message);
