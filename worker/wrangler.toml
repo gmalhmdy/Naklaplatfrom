@@ -1,0 +1,8 @@
+name = "nakla-api"
+main = "src/index.ts"
+compatibility_date = "2026-12-04"
+workers_dev = true
+
+[vars]
+FIREBASE_PROJECT_ID = "nakla-46b65"
+ALLOWED_ORIGIN = "https://gmalhmdy.github.io"
