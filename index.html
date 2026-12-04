@@ -367,6 +367,11 @@ async function boot(){
      currentProfile?.role==='driver'?'سائق':
      currentProfile?.role==='admin'?'إدارة':'عميل';
 
+    $('profileName').value=currentProfile?.name||'';
+    $('profilePhone').value=currentProfile?.phone||'';
+    $('profileRole').value=currentProfile?.role==='driver'?'driver':'customer';
+    $('profileRole').disabled=true;
+
     loadMyOrders().catch(()=>{});
    }else{
     $('authState').textContent='زائر';
@@ -547,7 +552,7 @@ async function loadMyOrders(){
   box.innerHTML=(r.orders||[]).map(o=>`
    <div class="item">
     <h3>${esc(o.pickup)} ← ${esc(o.dropoff)}</h3>
-    <span class="tag">${esc(o.status)}</span>
+    <span class="tag">${esc(({open:'بانتظار سائق',accepted:'تم قبول الطلب',loading:'جاري التحميل',in_transit:'الشحنة في الطريق',delivered:'تم التسليم',cancelled:'ملغي'})[o.status]||o.status)}</span>
     <p>
      ${esc(o.vehicle)} —
      ${esc(o.cargo)} —
@@ -558,6 +563,9 @@ async function loadMyOrders(){
         (o.status==='accepted'?'بدء التحميل':o.status==='loading'?'بدء السير':'تأكيد التسليم')+
         '</button>'
       : ''}
+    ${currentProfile?.role==='customer' && o.customerId===currentUser?.uid && o.status==='open'
+      ? '<div class="actions"><button class="secondary" onclick="raiseOrderPrice(\\''+esc(o.id)+'\\')">زيادة السعر 20 جنيه</button><button class="danger" onclick="cancelOrder(\\''+esc(o.id)+'\\')">إلغاء الطلب</button></div>'
+      : ''}
    </div>
   `).join('')||'لا توجد طلبات بعد';
 
@@ -566,6 +574,23 @@ async function loadMyOrders(){
  }catch(e){
   box.textContent=e.message;
  }
+}
+
+async function raiseOrderPrice(orderId){
+ try{
+  const r=await call('raiseOrderPrice',{orderId});
+  alert('تم رفع السعر إلى '+money(r.price)+' جنيه');
+  await loadMyOrders();
+ }catch(e){alert(e.message);}
+}
+
+async function cancelOrder(orderId){
+ if(!confirm('هل تريد إلغاء طلب النقل المفتوح؟'))return;
+ try{
+  await call('cancelOrder',{orderId,reason:'إلغاء بواسطة العميل'});
+  alert('تم إلغاء الطلب');
+  await loadMyOrders();
+ }catch(e){alert(e.message);}
 }
 
 async function advanceOrder(orderId,status){
