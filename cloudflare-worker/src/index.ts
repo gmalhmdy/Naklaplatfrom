@@ -100,17 +100,13 @@ async function handle(name: string, d: any, auth: {uid:string,email:string}, env
    const o=await env.DB.prepare("SELECT * FROM orders WHERE id=? AND status='open'").bind(orderId).first<any>();
    if(!o) throw new Error("الطلب لم يعد متاحاً");
    if(o.vehicle!==a.vehicle||(o.refrigerated&&!a.refrigerated)) throw new Error("المركبة غير مناسبة للطلب");
-   const commission=Math.round(Number(o.price)*COMMISSION_RATE*100)/100, entry=id(), claim=id();
-   // The order claim is conditional on sufficient balance. D1 batch executes these
-   // statements atomically, so concurrent drivers cannot both claim or pay twice.
-   const results=await env.DB.batch([
-    env.DB.prepare("UPDATE orders SET status='accepted',driver_id=?,commission=?,accepted_at=?,updated_at=datetime('now') WHERE id=? AND status='open' AND EXISTS(SELECT 1 FROM wallets WHERE uid=? AND balance>=?)").bind(uid,commission,claim,orderId,uid,commission),
-    env.DB.prepare("UPDATE wallets SET balance=balance-?,updated_at=datetime('now') WHERE uid=? AND balance>=? AND EXISTS(SELECT 1 FROM orders WHERE id=? AND driver_id=? AND accepted_at=?)").bind(commission,uid,commission,orderId,uid,claim),
-    env.DB.prepare("INSERT INTO wallet_entries(id,uid,order_id,type,description,amount,balance_after) SELECT ?,?,?, 'commission','عمولة قبول طلب نقل',-?,balance FROM wallets WHERE uid=? AND changes()=1 AND EXISTS(SELECT 1 FROM orders WHERE id=? AND driver_id=? AND accepted_at=?)").bind(entry,uid,orderId,commission,uid,orderId,uid,claim)
-   ]);
-   if(!results[0]?.meta?.changes || !results[1]?.meta?.changes || !results[2]?.meta?.changes) {
-     throw new Error("تعذر إتمام قبول الطلب والعمولة؛ لم يتم تأكيد العملية");
-   }
+   const commission=Math.round(Number(o.price)*COMMISSION_RATE*100)/100, claim=id();
+   // A single UPDATE invokes the D1 trigger. Order claim, wallet debit and
+   // ledger insertion commit or roll back together, including concurrent claims.
+   const accepted=await env.DB.prepare(
+     "UPDATE orders SET status='accepted',driver_id=?,commission=?,accepted_at=?,updated_at=datetime('now') WHERE id=? AND status='open' AND EXISTS(SELECT 1 FROM wallets WHERE uid=? AND balance>=?)"
+   ).bind(uid,commission,claim,orderId,uid,commission).run();
+   if(!accepted.meta.changes) throw new Error("الطلب غير متاح أو رصيد المحفظة لا يكفي لدفع العمولة");
    return {ok:true,message:"تم قبول الطلب وخصم العمولة"};
  }
  case "updateOrderStatus": {
