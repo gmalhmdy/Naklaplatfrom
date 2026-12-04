@@ -181,7 +181,14 @@ export const saveMyProfile = onCall(async req => {
 
 export const createOrder = onCall(async req => {
   const uid = uidOf(req);
-  await profile(uid);
+  const customer = await profile(uid);
+
+  if (customer.role !== "customer") {
+    throw new HttpsError(
+      "permission-denied",
+      "إنشاء طلبات النقل متاح لحسابات العملاء فقط"
+    );
+  }
 
   const d = req.data || {};
 
