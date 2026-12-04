@@ -12,7 +12,7 @@
     "jose": "^6.1.0"
   },
   "devDependencies": {
-    "@cloudflare/workers-types": "^4.20261204.0",
+    "@cloudflare/workers-types": "5.20261202.1",
     "typescript": "^5.7.2",
     "wrangler": "^4.50.0"
   }
