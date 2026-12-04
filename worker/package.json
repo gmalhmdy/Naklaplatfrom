@@ -1,0 +1,18 @@
+{
+  "name": "nakla-worker",
+  "private": true,
+  "version": "1.0.0",
+  "type": "module",
+  "scripts": {
+    "build": "tsc --noEmit",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "jose": "^5.9.6"
+  },
+  "devDependencies": {
+    "@cloudflare/workers-types": "^4.20261204.0",
+    "typescript": "^5.7.2",
+    "vitest": "^2.1.8"
+  }
+}
