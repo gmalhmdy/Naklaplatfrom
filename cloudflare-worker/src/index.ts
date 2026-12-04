@@ -19,7 +19,14 @@ async function authenticate(req: Request, env: Env) {
   const token = req.headers.get("authorization")?.replace(/^Bearer\s+/i, "");
   if (!token) throw new Error("سجل الدخول أولاً");
   const { payload } = await jwtVerify(token, jwks, { issuer: `https://securetoken.google.com/${env.FIREBASE_PROJECT_ID}`, audience: env.FIREBASE_PROJECT_ID });
-  if (!payload.sub) throw new Error("تعذر التحقق من الحساب");
+  const now = Math.floor(Date.now() / 1000);
+  if (
+    !payload.sub ||
+    typeof payload.iat !== "number" ||
+    payload.iat > now + 60 ||
+    typeof payload.auth_time !== "number" ||
+    payload.auth_time > now + 60
+  ) throw new Error("رمز الدخول غير صالح");
   return { uid: String(payload.sub), email: String(payload.email || "") };
 }
 async function profile(env: Env, uid: string) {
@@ -30,7 +37,7 @@ async function profile(env: Env, uid: string) {
 }
 async function admin(env: Env, uid: string) {
   const p = await profile(env, uid);
-  if (p.role !== "admin" || (env.ADMIN_UID && uid !== env.ADMIN_UID)) throw new Error("هذه العملية للإدارة فقط");
+  if (!env.ADMIN_UID || uid !== env.ADMIN_UID || p.role !== "admin") throw new Error("هذه العملية للإدارة فقط");
   return p;
 }
 async function handle(name: string, d: any, auth: {uid:string,email:string}, env: Env): Promise<any> {
@@ -93,16 +100,16 @@ async function handle(name: string, d: any, auth: {uid:string,email:string}, env
    const o=await env.DB.prepare("SELECT * FROM orders WHERE id=? AND status='open'").bind(orderId).first<any>();
    if(!o) throw new Error("الطلب لم يعد متاحاً");
    if(o.vehicle!==a.vehicle||(o.refrigerated&&!a.refrigerated)) throw new Error("المركبة غير مناسبة للطلب");
-   const commission=Math.round(Number(o.price)*COMMISSION_RATE*100)/100, entry=id();
+   const commission=Math.round(Number(o.price)*COMMISSION_RATE*100)/100, entry=id(), claim=id();
    const w=await env.DB.prepare("SELECT balance FROM wallets WHERE uid=?").bind(uid).first<any>();
    if(!w||Number(w.balance)<commission) throw new Error("رصيد المحفظة لا يكفي لدفع العمولة");
-   const results=await env.DB.batch([
-    env.DB.prepare("UPDATE orders SET status='accepted',driver_id=?,commission=?,accepted_at=datetime('now'),updated_at=datetime('now') WHERE id=? AND status='open' AND EXISTS(SELECT 1 FROM wallets WHERE uid=? AND balance>=?)").bind(uid,commission,orderId,uid,commission),
-    env.DB.prepare("UPDATE wallets SET balance=balance-?,updated_at=datetime('now') WHERE uid=? AND balance>=? AND EXISTS(SELECT 1 FROM orders WHERE id=? AND status='accepted' AND driver_id=?)").bind(commission,uid,commission,orderId,uid),
-    env.DB.prepare("INSERT INTO wallet_entries(id,uid,order_id,type,description,amount,balance_after) SELECT ?,?,?, 'commission','driver commission',-?,balance FROM wallets WHERE uid=? AND EXISTS(SELECT 1 FROM orders WHERE id=? AND status='accepted' AND driver_id=?)").bind(entry,uid,orderId,commission,uid,orderId,uid)
+   await env.DB.batch([
+    env.DB.prepare("UPDATE orders SET status='accepted',driver_id=?,commission=?,accepted_at=?,updated_at=datetime('now') WHERE id=? AND status='open' AND EXISTS(SELECT 1 FROM wallets WHERE uid=? AND balance>=?)").bind(uid,commission,claim,orderId,uid,commission),
+    env.DB.prepare("UPDATE wallets SET balance=balance-?,updated_at=datetime('now') WHERE uid=? AND balance>=? AND EXISTS(SELECT 1 FROM orders WHERE id=? AND driver_id=? AND accepted_at=?)").bind(commission,uid,commission,orderId,uid,claim),
+    env.DB.prepare("INSERT INTO wallet_entries(id,uid,order_id,type,description,amount,balance_after) SELECT ?,?,?, 'commission','driver commission',-?,balance FROM wallets WHERE uid=? AND EXISTS(SELECT 1 FROM orders WHERE id=? AND driver_id=? AND accepted_at=?)").bind(entry,uid,orderId,commission,uid,orderId,uid,claim)
    ]);
-   const check=await env.DB.prepare("SELECT driver_id FROM orders WHERE id=?").bind(orderId).first<any>();
-   if(check?.driver_id!==uid) throw new Error("الطلب سبق أن قبله سائق آخر أو لم تكتمل العملية");
+   const check=await env.DB.prepare("SELECT driver_id,accepted_at FROM orders WHERE id=?").bind(orderId).first<any>();
+   if(check?.driver_id!==uid||check?.accepted_at!==claim) throw new Error("الطلب سبق أن قبله سائق آخر أو تعذر إتمام القبول");
    return {ok:true,message:"تم قبول الطلب وخصم العمولة"};
  }
  case "updateOrderStatus": {
@@ -122,7 +129,7 @@ async function handle(name: string, d: any, auth: {uid:string,email:string}, env
  }
  case "raiseOrderPrice": {
    await profile(env,uid); const orderId=clean(d.orderId,100); if(!orderId) throw new Error("رقم الطلب مطلوب");
-   const r=await env.DB.prepare("UPDATE orders SET price=price+20,updated_at=datetime('now') WHERE id=? AND customer_id=? AND status='open'").bind(orderId,uid,uid).run();
+   const r=await env.DB.prepare("UPDATE orders SET price=price+20,updated_at=datetime('now') WHERE id=? AND customer_id=? AND status='open'").bind(orderId,uid).run();
    if(!r.meta.changes) throw new Error("يمكن تعديل السعر قبل قبول السائق فقط");
    const o=await env.DB.prepare("SELECT price FROM orders WHERE id=?").bind(orderId).first<any>();
    return {ok:true,price:o?.price};
