@@ -164,7 +164,7 @@ export default {
   const url=new URL(req.url); if(url.pathname==="/health") return json({ok:true,service:"nakla-worker",version:"1.0"});
   if(req.method!=="POST"||!url.pathname.startsWith("/api/")) return json({error:"المسار غير موجود"},404);
   try {
-   const auth=await authenticate(req,env), data=await req.json();
+   const auth=await authenticate(req,env), data=await req.json() as any;
    const result=await handle(url.pathname.slice(5),data?.data||{},auth,env);
    return json({data:result});
   } catch(e:any) { return json({error:e?.message||"حدث خطأ غير متوقع"},401); }
