@@ -23,3 +23,17 @@ jobs:
           node-version: 20
       - run: npm install
       - run: npm run typecheck
+      - name: Validate D1 schema and triggers with SQLite
+        run: |
+          python3 - <<'PY'
+          import pathlib
+          import sqlite3
+          db = sqlite3.connect(":memory:")
+          db.executescript(pathlib.Path("schema.sql").read_text(encoding="utf-8"))
+          names = {row[0] for row in db.execute("SELECT name FROM sqlite_master WHERE type IN ('table','trigger')")}
+          required = {"users", "orders", "wallets", "wallet_entries", "wallet_funding", "collect_commission_on_order_accept"}
+          missing = required - names
+          if missing:
+              raise SystemExit("Missing schema objects: " + ", ".join(sorted(missing)))
+          print("D1 schema and commission/funding structures validated.")
+          PY
