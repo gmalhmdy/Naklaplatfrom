@@ -336,7 +336,7 @@ async function call(name,data={}){
  if(!requireUser()) throw new Error('يجب تسجيل الدخول');
  if(NAKLA_API_BASE.trim()){
   const token=await currentUser.getIdToken();
-  const response=await fetch(NAKLA_API_BASE.replace(/\\/$/,'')+'/api/'+encodeURIComponent(name),{
+  const response=await fetch(NAKLA_API_BASE.replace(/\/$/,'')+'/api/'+encodeURIComponent(name),{
    method:'POST',
    headers:{'Authorization':'Bearer '+token,'Content-Type':'application/json'},
    body:JSON.stringify({data})
