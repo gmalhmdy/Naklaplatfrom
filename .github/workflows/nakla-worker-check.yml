@@ -35,5 +35,21 @@ jobs:
           missing = required - names
           if missing:
               raise SystemExit("Missing schema objects: " + ", ".join(sorted(missing)))
-          print("D1 schema and commission/funding structures validated.")
+          db.execute("INSERT INTO users(uid,email,name,role,driver_status) VALUES('driver-1','','Driver','driver','approved')")
+          db.execute("INSERT INTO wallets(uid,balance) VALUES('driver-1',100)")
+          db.execute("INSERT INTO orders(id,customer_id,pickup,dropoff,cargo,vehicle,weight,price) VALUES('order-1','driver-1','A','B','Cargo','ربع نقل',1,100)")
+          db.execute("UPDATE orders SET status='accepted',driver_id='driver-1',commission=10 WHERE id='order-1'")
+          balance = db.execute("SELECT balance FROM wallets WHERE uid='driver-1'").fetchone()[0]
+          entries = db.execute("SELECT COUNT(*) FROM wallet_entries WHERE order_id='order-1' AND type='commission'").fetchone()[0]
+          assert balance == 90 and entries == 1, (balance, entries)
+          db.execute("INSERT INTO orders(id,customer_id,pickup,dropoff,cargo,vehicle,weight,price) VALUES('order-2','driver-1','A','B','Cargo','ربع نقل',1,200)")
+          try:
+              db.execute("UPDATE orders SET status='accepted',driver_id='driver-1',commission=200 WHERE id='order-2'")
+              raise AssertionError("Insufficient balance was incorrectly accepted")
+          except sqlite3.IntegrityError:
+              pass
+          status = db.execute("SELECT status FROM orders WHERE id='order-2'").fetchone()[0]
+          balance_after = db.execute("SELECT balance FROM wallets WHERE uid='driver-1'").fetchone()[0]
+          assert status == 'open' and balance_after == 90, (status, balance_after)
+          print("D1 schema validated; commission debit is atomic and insufficient balance is rejected.")
           PY
