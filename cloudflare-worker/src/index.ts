@@ -129,7 +129,7 @@ async function handle(name: string, d: any, auth: {uid:string,email:string}, env
  }
  case "raiseOrderPrice": {
    await profile(env,uid); const orderId=clean(d.orderId,100); if(!orderId) throw new Error("رقم الطلب مطلوب");
-   const r=await env.DB.prepare("UPDATE orders SET price=price+20,updated_at=datetime('now') WHERE id=? AND customer_id=? AND status='open'").bind(orderId,uid).run();
+   const r=await env.DB.prepare("UPDATE orders SET price=price+CASE WHEN vehicle='نقل ثقيل' THEN 50 ELSE 10 END,updated_at=datetime('now') WHERE id=? AND customer_id=? AND status='open'").bind(orderId,uid).run();
    if(!r.meta.changes) throw new Error("يمكن تعديل السعر قبل قبول السائق فقط");
    const o=await env.DB.prepare("SELECT price FROM orders WHERE id=?").bind(orderId).first<any>();
    return {ok:true,price:o?.price};
