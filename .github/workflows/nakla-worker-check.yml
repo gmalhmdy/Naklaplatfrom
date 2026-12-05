@@ -106,20 +106,21 @@ jobs:
         run: |
           python3 - <<'PY'
           from pathlib import Path
+          import re
           source = Path("cloudflare-worker/src/index.ts").read_text(encoding="utf-8")
           checks = {
-              "Firebase JWT signature verification": "jwtVerify(token, jwks",
-              "Firebase issuer and audience validation": "issuer: `https://securetoken.google.com/${env.FIREBASE_PROJECT_ID}`",
-              "Admin UID and database role must both match": "uid !== env.ADMIN_UID || p.role !== \"admin\"",
-              "Admin dashboard is protected": 'case "adminDashboard": {\\n   await admin(env,uid);',
-              "Wallet funding is admin-only": 'case "adminCreditWallet": {\\n   await admin(env,uid);',
-              "Driver approval is admin-only": 'case "adminApproveDriver":\\n case "adminRejectDriver": {\\n   await admin(env,uid);',
-              "Order status updates require assigned driver ownership": "driver_id=? AND status=?",
-              "Order cancellation requires customer ownership": "customer_id=? AND status='open'",
-              "Order price changes require customer ownership": "WHERE id=? AND customer_id=? AND status='open'",
-              "Order acceptance requires sufficient wallet balance": "balance>=?",
+              "Firebase JWT signature verification": r"jwtVerify\\(token,\\s*jwks",
+              "Firebase issuer and audience validation": r"issuer:\\s*`https://securetoken\\.google\\.com/\\$\\{env\\.FIREBASE_PROJECT_ID\\}`",
+              "Admin UID and database role must both match": r"uid\\s*!==\\s*env\\.ADMIN_UID\\s*\\|\\|\\s*p\\.role\\s*!==\\s*\"admin\"",
+              "Admin dashboard is protected": r'case "adminDashboard":\\s*\\{\\s*await admin\\(env,\\s*uid\\)',
+              "Wallet funding is admin-only": r'case "adminCreditWallet":\\s*\\{\\s*await admin\\(env,\\s*uid\\)',
+              "Driver approval is admin-only": r'case "adminApproveDriver":\\s*case "adminRejectDriver":\\s*\\{\\s*await admin\\(env,\\s*uid\\)',
+              "Order status updates require assigned driver ownership": r"driver_id=\\? AND status=\\?",
+              "Order cancellation requires customer ownership": r"customer_id=\\? AND status='open'",
+              "Order price changes require customer ownership": r"WHERE id=\\? AND customer_id=\\? AND status='open'",
+              "Order acceptance requires sufficient wallet balance": r"balance>=\\?",
           }
-          missing = [name for name, needle in checks.items() if needle not in source]
+          missing = [name for name, pattern in checks.items() if not re.search(pattern, source)]
           if missing:
               raise SystemExit("Authorization checks missing: " + ", ".join(missing))
           schema = Path("cloudflare-worker/schema.sql").read_text(encoding="utf-8")
