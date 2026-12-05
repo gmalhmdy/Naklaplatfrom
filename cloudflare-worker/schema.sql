@@ -71,6 +71,20 @@ CREATE TABLE IF NOT EXISTS wallet_entries (
   created_at TEXT NOT NULL DEFAULT (datetime('now'))
 );
 
+-- Separate audit trail for administrator-approved wallet funding.
+-- Kept separate from order commissions because funding is not tied to an order.
+CREATE TABLE IF NOT EXISTS wallet_funding (
+  id TEXT PRIMARY KEY,
+  uid TEXT NOT NULL REFERENCES users(uid),
+  admin_uid TEXT NOT NULL REFERENCES users(uid),
+  amount REAL NOT NULL CHECK(amount > 0),
+  note TEXT NOT NULL DEFAULT '',
+  balance_after REAL NOT NULL,
+  created_at TEXT NOT NULL DEFAULT (datetime('now'))
+);
+
+CREATE INDEX IF NOT EXISTS wallet_funding_uid_idx ON wallet_funding(uid, created_at);
+
 CREATE INDEX IF NOT EXISTS wallet_entries_uid_idx ON wallet_entries(uid, created_at);
 
 CREATE UNIQUE INDEX IF NOT EXISTS wallet_commission_once_per_order ON wallet_entries(order_id) WHERE type='commission';
