@@ -575,7 +575,7 @@ async function loadMyOrders(){
         '</button>'
       : ''}
     ${currentProfile?.role==='customer' && o.customerId===currentUser?.uid && o.status==='open'
-      ? '<div class="actions"><button class="secondary" onclick="raiseOrderPrice(\\''+esc(o.id)+'\\')">زيادة السعر 20 جنيه</button><button class="danger" onclick="cancelOrder(\\''+esc(o.id)+'\\')">إلغاء الطلب</button></div>'
+      ? '<div class="actions"><button class="secondary" onclick="raiseOrderPrice(\\''+esc(o.id)+'\\')">زيادة السعر '+(o.vehicle==='نقل ثقيل'?50:10)+' جنيه</button><button class="danger" onclick="cancelOrder(\\''+esc(o.id)+'\\')">إلغاء الطلب</button></div>'
       : ''}
    </div>
   `).join('')||'لا توجد طلبات بعد';
