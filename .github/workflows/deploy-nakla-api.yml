@@ -32,6 +32,10 @@ jobs:
         working-directory: cloudflare-worker
         run: npm install
 
+      - name: Generate Cloudflare types
+        working-directory: cloudflare-worker
+        run: npx wrangler types
+
       - name: TypeScript check
         working-directory: cloudflare-worker
         run: npx tsc --noEmit
