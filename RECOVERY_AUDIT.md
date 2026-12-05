@@ -36,7 +36,9 @@ This is a read-only audit of the current `main` branch plus a recovery workspace
 ## Changes made on this recovery branch
 - Corrected Firebase `adminDashboard` to return the pending driver rows in `pendingDrivers` and the count in `pendingDriversCount`, matching the current browser UI contract.
 - Corrected Firebase `raiseOrderPrice` to add 10 EGP for all vehicles except heavy transport, which adds 50 EGP, matching the UI and Cloudflare Worker implementation.
+- Hardened Cloudflare `acceptOrder`: the final conditional update rechecks that the order is still open at the exact price read, that the driver remains enabled and approved with a matching vehicle/refrigeration application, and that the wallet still covers the 10% commission. The D1 trigger debits the wallet and writes the ledger entry in the same statement transaction.
+- Ran a local SQLite regression check against the committed D1 schema/trigger: a 500 EGP order accepted with a 50 EGP commission reduced a 100 EGP wallet to 50 EGP and wrote one ledger row; an order whose commission exceeded the remaining balance stayed open and did not change the wallet.
 - The original `main` branch and production files were not modified.
 
 ## Status
-The repository now has an isolated recovery branch with the audit and two backend contract corrections. The frontend-to-Cloudflare connection is not configured in the checked `main` source. Production migration, D1 binding at runtime, data migration and end-to-end service operation remain unverified and must not be represented as complete.
+The repository now has an isolated recovery branch with the audit and two backend contract corrections. The frontend-to-Cloudflare connection is not configured in the checked `main` source. Production migration, D1 binding at runtime, data migration and end-to-end service operation remain unverified and must not be represented as complete. In particular, the known deployed Worker URL could not be reached from the available network checker, and there is no Cloudflare account connector in this session to inspect live bindings/secrets or deploy.
