@@ -100,16 +100,20 @@ async function handle(name: string, d: any, auth: {uid:string,email:string}, env
    const p=await profile(env,uid); const a=await env.DB.prepare("SELECT * FROM driver_applications WHERE uid=?").bind(uid).first<any>();
    if(p.role!=="driver"||p.driver_status!=="approved"||!a||a.status!=="approved") throw new Error("السائق غير معتمد أو الحساب موقوف");
    const orderId=clean(d.orderId,100); if(!orderId) throw new Error("رقم الطلب مطلوب");
-   const o=await env.DB.prepare("SELECT * FROM orders WHERE id=? AND status='open'").bind(orderId).first<any>();
+   const o=await env.DB.prepare("SELECT price,vehicle,refrigerated FROM orders WHERE id=? AND status='open'").bind(orderId).first<any>();
    if(!o) throw new Error("الطلب لم يعد متاحاً");
    if(o.vehicle!==a.vehicle||(o.refrigerated&&!a.refrigerated)) throw new Error("المركبة غير مناسبة للطلب");
-   const commission=Math.round(Number(o.price)*COMMISSION_RATE*100)/100;
-   // A single UPDATE invokes the D1 trigger. Order claim, wallet debit and
-   // ledger insertion commit or roll back together, including concurrent claims.
+   const orderPrice=Number(o.price);
+   if(!Number.isFinite(orderPrice)||orderPrice<=0) throw new Error("سعر الطلب غير صالح");
+   const commission=Math.round(orderPrice*COMMISSION_RATE*100)/100;
+   // The conditional UPDATE claims the still-open order only if the price,
+   // approved driver record, vehicle compatibility and wallet are unchanged.
+   // The D1 trigger debits the wallet and writes its ledger entry in the same
+   // statement transaction; concurrent claims or trigger failures roll back.
    const accepted=await env.DB.prepare(
-     "UPDATE orders SET status='accepted',driver_id=?,commission=?,accepted_at=datetime('now'),updated_at=datetime('now') WHERE id=? AND status='open' AND EXISTS(SELECT 1 FROM wallets WHERE uid=? AND balance>=?)"
-   ).bind(uid,commission,orderId,uid,commission).run();
-   if(!accepted.meta.changes) throw new Error("الطلب غير متاح أو رصيد المحفظة لا يكفي لدفع العمولة");
+     "UPDATE orders SET status='accepted',driver_id=?,commission=?,accepted_at=datetime('now'),updated_at=datetime('now') WHERE id=? AND status='open' AND price=? AND EXISTS(SELECT 1 FROM users u JOIN driver_applications a ON a.uid=u.uid WHERE u.uid=? AND u.role='driver' AND u.driver_status='approved' AND u.disabled=0 AND a.status='approved' AND a.vehicle=orders.vehicle AND (orders.refrigerated=0 OR a.refrigerated=1)) AND EXISTS(SELECT 1 FROM wallets WHERE uid=? AND balance>=?)"
+   ).bind(uid,commission,orderId,orderPrice,uid,uid,commission).run();
+   if(!accepted.meta.changes) throw new Error("الطلب لم يعد متاحاً، أو تغيرت بياناته، أو رصيد المحفظة لا يكفي للعمولة");
    return {ok:true,message:"تم قبول الطلب وخصم العمولة"};
  }
  case "updateOrderStatus": {
