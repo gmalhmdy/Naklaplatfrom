@@ -53,7 +53,10 @@ async function handle(name: string, d: any, auth: {uid:string,email:string}, env
    const old=await env.DB.prepare("SELECT * FROM users WHERE uid=?").bind(uid).first<any>();
    if(old?.disabled) throw new Error("الحساب موقوف");
    const role=old?.role==="admin"||old?.role==="driver"?old.role:"customer";
-   await env.DB.prepare("INSERT INTO users(uid,email,name,phone,role,driver_status) VALUES(?,?,?,?,?,?) ON CONFLICT(uid) DO UPDATE SET name=excluded.name,phone=excluded.phone,email=excluded.email,updated_at=datetime('now')").bind(uid,auth.email||old?.email||"",name,phone,role,old?.driver_status||"none").run();
+   await env.DB.batch([
+    env.DB.prepare("INSERT INTO users(uid,email,name,phone,role,driver_status) VALUES(?,?,?,?,?,?) ON CONFLICT(uid) DO UPDATE SET name=excluded.name,phone=excluded.phone,email=excluded.email,updated_at=datetime('now')").bind(uid,auth.email||old?.email||"",name,phone,role,old?.driver_status||"none"),
+    env.DB.prepare("INSERT OR IGNORE INTO wallets(uid,balance) VALUES(?,0)").bind(uid)
+   ]);
    return {ok:true};
  }
  case "createOrder": {
