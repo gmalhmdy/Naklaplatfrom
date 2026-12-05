@@ -136,12 +136,26 @@ async function handle(name: string, d: any, auth: {uid:string,email:string}, env
  }
  case "adminDashboard": {
    await admin(env,uid);
-   const [pending,active,drivers]=await Promise.all([
+   const [pending,active,drivers,approvedDrivers]=await Promise.all([
     env.DB.prepare("SELECT COUNT(*) n FROM orders WHERE status='open'").first<any>(),
     env.DB.prepare("SELECT COUNT(*) n FROM orders WHERE status IN ('accepted','loading','in_transit')").first<any>(),
-    env.DB.prepare("SELECT a.*,u.name,u.email FROM driver_applications a JOIN users u ON u.uid=a.uid WHERE a.status='pending' LIMIT 100").all<any>()
+    env.DB.prepare("SELECT a.*,u.name,u.email FROM driver_applications a JOIN users u ON u.uid=a.uid WHERE a.status='pending' LIMIT 100").all<any>(),
+    env.DB.prepare("SELECT u.uid,u.name,u.email,a.vehicle,w.balance FROM users u JOIN driver_applications a ON a.uid=u.uid JOIN wallets w ON w.uid=u.uid WHERE u.role='driver' AND u.driver_status='approved' AND a.status='approved' ORDER BY u.name LIMIT 200").all<any>()
    ]);
-   return {pendingOrders:pending?.n||0,activeOrders:active?.n||0,pendingDrivers:drivers.results,pendingDriversCount:drivers.results.length};
+   return {pendingOrders:pending?.n||0,activeOrders:active?.n||0,pendingDrivers:drivers.results,pendingDriversCount:drivers.results.length,approvedDrivers:approvedDrivers.results};
+ }
+ case "adminCreditWallet": {
+   await admin(env,uid);
+   const target=clean(d.uid,128),amount=positive(d.amount),reference=clean(d.reference,80),note=clean(d.note,300);
+   if(!target||!reference) throw new Error("بيانات شحن المحفظة غير مكتملة");
+   // D1 batch is transactional: audit insert and balance increase succeed or roll back together.
+   const results=await env.DB.batch([
+    env.DB.prepare("INSERT INTO wallet_funding(id,uid,admin_uid,amount,note,balance_after) SELECT ?,u.uid,?,?,?,w.balance+? FROM users u JOIN driver_applications a ON a.uid=u.uid JOIN wallets w ON w.uid=u.uid WHERE u.uid=? AND u.role='driver' AND u.driver_status='approved' AND a.status='approved'").bind(reference,target,amount,note,amount,target),
+    env.DB.prepare("UPDATE wallets SET balance=balance+?,updated_at=datetime('now') WHERE uid=? AND EXISTS(SELECT 1 FROM wallet_funding WHERE id=? AND uid=?)").bind(amount,target,reference,target)
+   ]);
+   if(!results[0].meta.changes||!results[1].meta.changes) throw new Error("تعذر الشحن: تحقق من اعتماد السائق وعدم تكرار مرجع العملية");
+   const entry=await env.DB.prepare("SELECT id,amount,note,balance_after AS balanceAfter,created_at AS createdAt FROM wallet_funding WHERE id=?").bind(reference).first<any>();
+   return {ok:true,entry};
  }
  case "adminApproveDriver":
  case "adminRejectDriver": {
