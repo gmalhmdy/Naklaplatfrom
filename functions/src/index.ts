@@ -621,8 +621,8 @@ export const adminDashboard = onCall(async req => {
   return {
     pendingOrders: pending.size,
     activeOrders: active.size,
-    pendingDrivers: drivers.size,
-    drivers: driverRows
+    pendingDrivers: driverRows,
+    pendingDriversCount: drivers.size
   };
 });
 
@@ -901,7 +901,8 @@ export const raiseOrderPrice = onCall(async req => {
     }
 
     const currentPrice = positive(order.price);
-    newPrice = money(currentPrice + 20);
+    const increment = order.vehicle === "نقل ثقيل" ? 50 : 10;
+    newPrice = money(currentPrice + increment);
 
     tx.update(ref, {
       price: newPrice,
