@@ -96,3 +96,34 @@ jobs:
           print(f"Extracted {len(parser.scripts)} inline script(s)")
           PY
           for file in /tmp/nakla-inline-*.js; do node --check "$file"; done
+
+  security-authorization-check:
+    name: Check API authorization boundaries
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Verify authentication and ownership guards
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          source = Path("cloudflare-worker/src/index.ts").read_text(encoding="utf-8")
+          checks = {
+              "Firebase JWT signature verification": "jwtVerify(token, jwks",
+              "Firebase issuer and audience validation": "issuer: `https://securetoken.google.com/${env.FIREBASE_PROJECT_ID}`",
+              "Admin UID and database role must both match": "uid !== env.ADMIN_UID || p.role !== \"admin\"",
+              "Admin dashboard is protected": 'case "adminDashboard": {\\n   await admin(env,uid);',
+              "Wallet funding is admin-only": 'case "adminCreditWallet": {\\n   await admin(env,uid);',
+              "Driver approval is admin-only": 'case "adminApproveDriver":\\n case "adminRejectDriver": {\\n   await admin(env,uid);',
+              "Order status updates require assigned driver ownership": "driver_id=? AND status=?",
+              "Order cancellation requires customer ownership": "customer_id=? AND status='open'",
+              "Order price changes require customer ownership": "WHERE id=? AND customer_id=? AND status='open'",
+              "Order acceptance requires sufficient wallet balance": "balance>=?",
+          }
+          missing = [name for name, needle in checks.items() if needle not in source]
+          if missing:
+              raise SystemExit("Authorization checks missing: " + ", ".join(missing))
+          schema = Path("cloudflare-worker/schema.sql").read_text(encoding="utf-8")
+          if "admin_uid TEXT NOT NULL REFERENCES users(uid)" not in schema:
+              raise SystemExit("Wallet funding audit does not retain administrator identity")
+          print("Authentication, role checks, record ownership and wallet authorization guards are present.")
+          PY
