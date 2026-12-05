@@ -9,13 +9,13 @@ This is a read-only audit of the current `main` branch plus a recovery workspace
 2. `NAKLA_API_BASE` is an empty string in `index.html`. Therefore browser API calls do not target the Cloudflare Worker.
 3. When `NAKLA_API_BASE` is empty, `call()` falls back to Firebase callable functions in region `europe-west1`.
 4. The backend in `functions/src/index.ts` is Firebase Functions v2 using `firebase-admin` and Firestore. `functions/package.json` has a Firebase deploy script; it does not define a Cloudflare Worker build/deploy.
-5. No `wrangler.toml`, `wrangler.json`, `wrangler.jsonc`, Worker entry point, or D1 schema was found at the repository root or the initially checked conventional paths. This does not prove no such files exist elsewhere or outside GitHub.
-6. The Firebase backend's `acceptOrder` uses a Firestore transaction to validate driver approval, vehicle/refrigeration compatibility and wallet funds, then updates the order, deducts 10% commission and creates a ledger entry atomically. This is useful business logic to preserve during migration; it is not evidence of a deployed Cloudflare implementation.
+5. A separate `cloudflare-worker/` implementation DOES exist on `main`: it includes `src/index.ts`, `schema.sql`, `wrangler.toml`, and a Wrangler package. Its D1 config names `nakla-db` and contains a database ID. This is repository configuration only; it does not prove that the Cloudflare database exists, that the Worker was deployed with this binding, or that the database contains migrated production data.
+6. The Firebase backend's `acceptOrder` uses a Firestore transaction to validate driver approval, vehicle/refrigeration compatibility and wallet funds, then updates the order, deducts 10% commission and creates a ledger entry atomically. The Cloudflare D1 schema also defines an `AFTER UPDATE` trigger intended to debit the wallet and write the ledger entry atomically on acceptance. These are source-code mechanisms, not proof of a deployed or data-populated production service.
 
 ## Confirmed application/backend contract mismatches
 
 - The browser's `loadAdmin()` reads `r.pendingDrivers` as an array (and maps it to the admin list). The Firebase `adminDashboard` function returns `drivers` as the array and `pendingDrivers` as a numeric count. The admin driver list therefore cannot be rendered correctly with the current response contract.
-- The browser displays a vehicle-dependent price increment of 10 EGP (or 50 EGP for heavy transport), but the Firebase `raiseOrderPrice` function always adds 20 EGP. The displayed promise and server behavior disagree.
+- The browser displays a vehicle-dependent price increment of 10 EGP (or 50 EGP for heavy transport). The Cloudflare Worker source implements that rule; the Firebase `raiseOrderPrice` function on `main` still adds 20 EGP. The branch `recovery/cloudflare-free-audit` now corrects the Firebase function to match the UI.
 
 ## Recovery sequence
 
@@ -30,8 +30,13 @@ This is a read-only audit of the current `main` branch plus a recovery workspace
 
 - Cloudflare account access is unavailable to the owner at present.
 - No D1 export or verified backup is present in the repository evidence inspected so far.
-- No Cloudflare Worker implementation or D1 binding configuration has been located in the inspected repository paths.
+- The Cloudflare Worker source and D1 binding configuration are present under `cloudflare-worker/` on `main`, but the frontend on `main` has `NAKLA_API_BASE` empty and silently falls back to Firebase Functions. The Worker URL is therefore not configured in the checked frontend source.
 - GitHub access alone cannot read or change Cloudflare Worker secrets/bindings, deploy a Worker, or export a D1 database.
 
+## Changes made on this recovery branch
+- Corrected Firebase `adminDashboard` to return the pending driver rows in `pendingDrivers` and the count in `pendingDriversCount`, matching the current browser UI contract.
+- Corrected Firebase `raiseOrderPrice` to add 10 EGP for all vehicles except heavy transport, which adds 50 EGP, matching the UI and Cloudflare Worker implementation.
+- The original `main` branch and production files were not modified.
+
 ## Status
-Code review has started. The frontend-to-Cloudflare connection is not configured in the inspected `main` source. Production migration and data recovery are not yet verified and must not be represented as complete.
+The repository now has an isolated recovery branch with the audit and two backend contract corrections. The frontend-to-Cloudflare connection is not configured in the checked `main` source. Production migration, D1 binding at runtime, data migration and end-to-end service operation remain unverified and must not be represented as complete.
