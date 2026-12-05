@@ -6,3 +6,6 @@ compatibility_date = "2026-12-04"
 binding = "DB"
 database_name = "nakla-db"
 database_id = "9845ed65-4342-4be4-85ac-9436c50a27a8"
+
+[vars]
+FIREBASE_PROJECT_ID = "nakla-46b65"
