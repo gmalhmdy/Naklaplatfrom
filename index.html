@@ -665,20 +665,42 @@ async function loadAdmin(){
   $('adminActive').textContent=r.activeOrders;
   $('adminDrivers').textContent=r.pendingDriversCount ?? (r.pendingDrivers||[]).length;
 
-  $('adminContent').innerHTML=(r.pendingDrivers||[]).map(d=>`
+  const pendingHtml=(r.pendingDrivers||[]).map(d=>`
    <div class="item">
-    ${esc(d.name||d.email)} —
-    ${esc(d.vehicle)}
+    ${esc(d.name||d.email)} — ${esc(d.vehicle)}
     <div class="actions">
      <button onclick="approveDriver('${esc(d.uid)}')">اعتماد السائق</button>
      <button class="danger" onclick="rejectDriver('${esc(d.uid)}')">رفض الطلب</button>
     </div>
    </div>
   `).join('');
+  const driversHtml=(r.approvedDrivers||[]).map(d=>`
+   <div class="item">
+    <strong>${esc(d.name||d.email)}</strong> — ${esc(d.vehicle)}
+    <p>رصيد المحفظة: ${money(d.balance)} جنيه</p>
+    <button class="gold" onclick="fundDriverWallet('${esc(d.uid)}')">شحن محفظة السائق</button>
+   </div>
+  `).join('');
+  $('adminContent').innerHTML='<h3>طلبات اعتماد السائقين</h3>'+(pendingHtml||'لا توجد طلبات اعتماد معلقة')+'<h3>السائقون المعتمدون وشحن المحافظ</h3>'+(driversHtml||'لا يوجد سائقون معتمدون');
 
  }catch(e){
   $('adminContent').textContent=e.message;
  }
+}
+
+async function fundDriverWallet(uid){
+ const raw=prompt('أدخل مبلغ الشحن بالجنيه المصري:');
+ if(raw===null)return;
+ const amount=Number(raw);
+ if(!Number.isFinite(amount)||amount<=0){alert('أدخل مبلغاً صحيحاً أكبر من صفر');return;}
+ const note=prompt('سبب أو مرجع الشحن (مطلوب للتوثيق):');
+ if(note===null||!note.trim()){alert('يجب كتابة سبب أو مرجع للشحن');return;}
+ if(!confirm('تأكيد إضافة '+money(amount)+' جنيه إلى محفظة السائق؟'))return;
+ try{
+  const r=await call('adminCreditWallet',{uid,amount,note:note.trim(),reference:crypto.randomUUID()});
+  alert('تم تسجيل الشحن. الرصيد بعد العملية: '+money(r.entry.balanceAfter)+' جنيه');
+  await loadAdmin();
+ }catch(e){alert(e.message);}
 }
 
 async function rejectDriver(uid){
