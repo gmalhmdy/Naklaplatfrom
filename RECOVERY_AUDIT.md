@@ -42,3 +42,22 @@ This is a read-only audit of the current `main` branch plus a recovery workspace
 
 ## Status
 The repository now has an isolated recovery branch with the audit and two backend contract corrections. The frontend-to-Cloudflare connection is not configured in the checked `main` source. Production migration, D1 binding at runtime, data migration and end-to-end service operation remain unverified and must not be represented as complete. In particular, the known deployed Worker URL could not be reached from the available network checker, and there is no Cloudflare account connector in this session to inspect live bindings/secrets or deploy.
+
+
+## Second-pass integration review
+
+7. The Worker validates Firebase ID tokens with Google's Secure Token JWK set, checks the project issuer/audience, and expects the Firebase project ID in the FIREBASE_PROJECT_ID environment variable. It also requires ADMIN_UID for administrator operations. Neither value is declared in the checked-in wrangler.toml; they must be configured in the Cloudflare Worker environment before those routes can work.
+8. The checked-in Wrangler project is named nakla-api, while the previously identified Worker URL is nakla-egypt-api.gmalhmedy201077.workers.dev. A separate nakla-api Worker was also previously seen. The repository configuration alone does not establish which live Worker (if any) contains this source. Do not point the site at either hostname until the deployed source/version and D1 binding are confirmed.
+9. The Worker route names used by the current UI are present in its dispatcher for profile, order creation/listing, driver application, acceptance, order progression/cancellation/price raise, wallet read, and basic driver approval/dashboard. This is source-level route coverage, not a successful integration test.
+10. The Worker has no wallet-credit/top-up endpoint, and the current UI has no way for an administrator to credit a driver's wallet. New driver wallets are initialized at zero. Without a controlled funding/credit process or verified migration of existing wallet balances, drivers cannot accept paid-commission orders. No payment gateway is assumed or added.
+11. The checked-in README explicitly labels the Worker as a staging/prototype and requires applying the schema, setting the two environment variables, migrating Firestore data, and testing every endpoint before switching traffic.
+12. The checked frontend still has an empty API base and still silently falls back to Firebase callable functions. The UI home page also labels the service تجريبية. No safe production switch was made.
+13. A direct live health check of the two previously known Worker hostnames could not be completed by the available network checker. This is inconclusive; it is not evidence that either Worker is down.
+
+## Remaining release gates (not safely solvable from GitHub alone)
+
+- Confirm which Cloudflare Worker is the intended production service and that its deployed version matches this reviewed source.
+- Confirm runtime D1 binding points to the intended existing database; inspect row counts and take an export/backup before any schema or migration operation.
+- Confirm the required Worker variables/secrets are configured without exposing their values.
+- Establish a safe wallet-credit process and migrate verified users, applications, orders, balances and ledger records from Firestore (or a verified backup) without losing history.
+- Only then set the frontend API base to the confirmed Worker URL, resolve the Firebase fallback intentionally, deploy the frontend, and run an authenticated end-to-end order/commission test.
