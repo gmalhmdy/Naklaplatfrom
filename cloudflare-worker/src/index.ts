@@ -165,10 +165,10 @@ async function handle(name: string, d: any, auth: {uid:string,email:string}, env
    if(!app) throw new Error("طلب السائق غير موجود أو تمت مراجعته");
    // Bind both updates to one review token. If another admin has already
    // reviewed this application, the user role must not be changed by a stale request.
-   const reviewToken=crypto.randomUUID();
+   const reviewedAt=new Date().toISOString();
    const results=await env.DB.batch([
-    env.DB.prepare("UPDATE driver_applications SET status=?,rejection_reason=?,reviewed_by=?,reviewed_at=? WHERE uid=? AND status='pending'").bind(status,clean(d.reason,500),uid,reviewToken,target),
-    env.DB.prepare("UPDATE users SET role=?,driver_status=?,updated_at=datetime('now') WHERE uid=? AND EXISTS(SELECT 1 FROM driver_applications WHERE uid=? AND status=? AND reviewed_by=? AND reviewed_at=?)").bind(status==="approved"?"driver":"customer",status,target,target,status,uid,reviewToken)
+    env.DB.prepare("UPDATE driver_applications SET status=?,rejection_reason=?,reviewed_by=?,reviewed_at=? WHERE uid=? AND status='pending'").bind(status,clean(d.reason,500),uid,reviewedAt,target),
+    env.DB.prepare("UPDATE users SET role=?,driver_status=?,updated_at=datetime('now') WHERE uid=? AND EXISTS(SELECT 1 FROM driver_applications WHERE uid=? AND status=? AND reviewed_by=? AND reviewed_at=?)").bind(status==="approved"?"driver":"customer",status,target,target,status,uid,reviewedAt)
    ]);
    if(!results[0].meta.changes||!results[1].meta.changes) throw new Error("تمت مراجعة طلب السائق بالفعل؛ حدّث لوحة الإدارة");
    return {ok:true};
