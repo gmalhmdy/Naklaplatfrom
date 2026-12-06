@@ -31,7 +31,7 @@ jobs:
           db = sqlite3.connect(":memory:")
           db.executescript(pathlib.Path("schema.sql").read_text(encoding="utf-8"))
           names = {row[0] for row in db.execute("SELECT name FROM sqlite_master WHERE type IN ('table','trigger')")}
-          required = {"users", "orders", "wallets", "wallet_entries", "wallet_funding", "collect_commission_on_order_accept"}
+          required = {"users", "orders", "wallets", "wallet_entries", "wallet_funding", "driver_review_guard", "collect_commission_on_order_accept"}
           missing = required - names
           if missing:
               raise SystemExit("Missing schema objects: " + ", ".join(sorted(missing)))
