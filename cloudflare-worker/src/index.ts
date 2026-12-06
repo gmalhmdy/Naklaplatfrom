@@ -69,7 +69,9 @@ async function handle(name: string, d: any, auth: {uid:string,email:string}, env
    return {ok:true,orderId};
  }
  case "submitDriverApplication": {
-   const p=await profile(env,uid); if(p.role==="driver"&&p.driver_status==="approved") throw new Error("أنت سائق معتمد بالفعل");
+   const p=await profile(env,uid);
+   if(p.role==="admin") throw new Error("حساب الإدارة لا يمكنه التقدم كسائق");
+   if(p.role==="driver"&&p.driver_status==="approved") throw new Error("أنت سائق معتمد بالفعل");
    const license=clean(d.licenseNo,80),vehicleNo=clean(d.vehicleNo,40),vehicle=clean(d.vehicle,30);
    if(!license||!vehicleNo||!VEHICLES.includes(vehicle)) throw new Error("بيانات الرخصة والمركبة غير مكتملة");
    await env.DB.batch([
