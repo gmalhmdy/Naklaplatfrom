@@ -22,6 +22,7 @@ CREATE TABLE IF NOT EXISTS driver_applications (
   rejection_reason TEXT NOT NULL DEFAULT '',
   reviewed_by TEXT,
   reviewed_at TEXT,
+  review_token TEXT,
   updated_at TEXT NOT NULL DEFAULT (datetime('now'))
 );
 
