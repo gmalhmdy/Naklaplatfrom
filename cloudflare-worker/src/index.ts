@@ -167,13 +167,14 @@ async function handle(name: string, d: any, auth: {uid:string,email:string}, env
    if(!app) throw new Error("طلب السائق غير موجود أو تمت مراجعته");
    // Bind both updates to one review token. If another admin has already
    // reviewed this application, the user role must not be changed by a stale request.
-   // A dedicated nonce prevents stale concurrent reviews from changing the user role.
+   // A separate guard row holds a one-time token without altering legacy application rows.
    const reviewToken=crypto.randomUUID();
    const results=await env.DB.batch([
-    env.DB.prepare("UPDATE driver_applications SET status=?,rejection_reason=?,reviewed_by=?,reviewed_at=datetime('now'),review_token=? WHERE uid=? AND status='pending'").bind(status,clean(d.reason,500),uid,reviewToken,target),
-    env.DB.prepare("UPDATE users SET role=?,driver_status=?,updated_at=datetime('now') WHERE uid=? AND EXISTS(SELECT 1 FROM driver_applications WHERE uid=? AND status=? AND reviewed_by=? AND review_token=?)").bind(status==="approved"?"driver":"customer",status,target,target,status,uid,reviewToken)
+    env.DB.prepare("INSERT INTO driver_review_guard(uid,review_token) SELECT uid,? FROM driver_applications WHERE uid=? AND status='pending' ON CONFLICT(uid) DO UPDATE SET review_token=excluded.review_token").bind(reviewToken,target),
+    env.DB.prepare("UPDATE driver_applications SET status=?,rejection_reason=?,reviewed_by=?,reviewed_at=datetime('now') WHERE uid=? AND status='pending' AND EXISTS(SELECT 1 FROM driver_review_guard WHERE uid=? AND review_token=?)").bind(status,clean(d.reason,500),uid,target,target,reviewToken),
+    env.DB.prepare("UPDATE users SET role=?,driver_status=?,updated_at=datetime('now') WHERE uid=? AND EXISTS(SELECT 1 FROM driver_applications a JOIN driver_review_guard g ON g.uid=a.uid WHERE a.uid=? AND a.status=? AND a.reviewed_by=? AND g.review_token=?)").bind(status==="approved"?"driver":"customer",status,target,target,status,uid,reviewToken)
    ]);
-   if(!results[0].meta.changes||!results[1].meta.changes) throw new Error("تمت مراجعة طلب السائق بالفعل؛ حدّث لوحة الإدارة");
+   if(!results[0].meta.changes||!results[1].meta.changes||!results[2].meta.changes) throw new Error("تمت مراجعة طلب السائق بالفعل؛ حدّث لوحة الإدارة");
    return {ok:true};
  }
  default: throw new Error("العملية غير معروفة");
