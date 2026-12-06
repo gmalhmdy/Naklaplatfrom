@@ -22,7 +22,6 @@ CREATE TABLE IF NOT EXISTS driver_applications (
   rejection_reason TEXT NOT NULL DEFAULT '',
   reviewed_by TEXT,
   reviewed_at TEXT,
-  review_token TEXT,
   updated_at TEXT NOT NULL DEFAULT (datetime('now'))
 );
 
@@ -115,3 +114,11 @@ BEGIN
          'commission', 'عمولة قبول طلب نقل', -NEW.commission, balance
   FROM wallets WHERE uid=NEW.driver_id;
 END;
+
+
+-- One-time concurrency token for atomic driver approval/rejection.
+-- Separate table keeps existing driver_applications schemas backward compatible.
+CREATE TABLE IF NOT EXISTS driver_review_guard (
+  uid TEXT PRIMARY KEY REFERENCES driver_applications(uid),
+  review_token TEXT NOT NULL
+);
