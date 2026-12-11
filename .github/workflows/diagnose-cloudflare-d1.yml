@@ -21,11 +21,12 @@ jobs:
           fi
           echo "Both required GitHub secrets are present."
 
-      - name: Verify account, token, and D1 database read access
+      - name: Identify account route and locate the configured D1 database
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
           D1_DATABASE_ID: "9845ed65-4342-4be4-85ac-9436c50a27a8"
+          EXPECTED_DATABASE_NAME: "nakla-db"
         run: |
           set -euo pipefail
           response_file="$(mktemp)"
@@ -34,29 +35,37 @@ jobs:
           http_code="$(curl -sS -o "$response_file" -w "%{http_code}" \
             -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" \
             -H "Content-Type: application/json" \
-            "https://api.cloudflare.com/client/v4/accounts/$CLOUDFLARE_ACCOUNT_ID/d1/database/$D1_DATABASE_ID")"
+            "https://api.cloudflare.com/client/v4/accounts/$CLOUDFLARE_ACCOUNT_ID/d1/database?per_page=10000&fields=name,uuid")"
 
           success="$(jq -r '.success // false' "$response_file")"
-          if [ "$http_code" = "200" ] && [ "$success" = "true" ]; then
-            db_name="$(jq -r '.result.name // "unknown"' "$response_file")"
-            echo "RESULT: PASS"
-            echo "Cloudflare account identifier: accepted"
-            echo "API token: accepted for D1 database read access"
-            echo "D1 database identifier: found"
-            echo "Database name: $db_name"
-            exit 0
+          if [ "$http_code" != "200" ] || [ "$success" != "true" ]; then
+            echo "RESULT: ACCOUNT_ROUTE_CHECK_FAILED"
+            echo "HTTP status: $http_code"
+            jq -r '.errors[]? | "Cloudflare error code: " + (.code|tostring) + " — " + .message' "$response_file"
+            if [ "$http_code" = "401" ]; then
+              echo "Diagnosis: Cloudflare rejected the API token."
+            elif [ "$http_code" = "403" ]; then
+              echo "Diagnosis: token accepted but lacks permission to list D1 databases."
+            elif jq -e '.errors[]? | select(.code == 7003)' "$response_file" >/dev/null; then
+              echo "Diagnosis: Cloudflare cannot resolve the account-level D1 route for the account ID stored in GitHub."
+            else
+              echo "Diagnosis: account-level D1 list request failed; inspect the Cloudflare response above."
+            fi
+            exit 1
           fi
 
-          echo "RESULT: FAIL"
-          echo "HTTP status: $http_code"
-          jq -r '.errors[]? | "Cloudflare error code: " + (.code|tostring) + " — " + .message' "$response_file"
-          if [ "$http_code" = "401" ]; then
-            echo "Meaning: the API token is invalid, expired, or not accepted."
-          elif [ "$http_code" = "403" ]; then
-            echo "Meaning: the token is recognized but lacks permission for this D1 read request."
-          elif [ "$http_code" = "404" ] || jq -e '.errors[]? | select(.code == 7003)' "$response_file" >/dev/null; then
-            echo "Meaning: Cloudflare could not resolve this account/database route. Check the account ID and that the database belongs to that account."
+          echo "ACCOUNT_ROUTE: PASS"
+          echo "Cloudflare accepted the account ID and token can list D1 databases."
+          match="$(jq -r --arg id "$D1_DATABASE_ID" --arg name "$EXPECTED_DATABASE_NAME" '[.result[]? | select(.uuid == $id and .name == $name)] | length' "$response_file")"
+          echo "Databases visible in this account:"
+          jq -r '.result[]? | " - name=" + (.name // "unknown") + " | uuid=" + (.uuid // "unknown")' "$response_file"
+
+          if [ "$match" = "1" ]; then
+            echo "DATABASE_MATCH: PASS"
+            echo "The configured nakla-db name and database ID both exist in this account."
           else
-            echo "Meaning: inspect the Cloudflare error above; no secrets were printed."
+            echo "DATABASE_MATCH: FAIL"
+            echo "The configured database name and ID pair was not found in the account selected by the GitHub account secret."
+            echo "This proves the account route is reachable, but the configured D1 database ID/name does not match a database listed in that account."
+            exit 1
           fi
-          exit 1
