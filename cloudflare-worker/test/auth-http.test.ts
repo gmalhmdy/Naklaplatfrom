@@ -146,7 +146,7 @@ describe("Nakla Worker HTTP authentication boundary", () => {
     const response = await dashboardRequest(token, env);
     expect(response.status).toBe(403);
     expect(DB.reads).toBe(1);
-    expect((await response.json() as any).error).toContain("الإدارة فقط");
+    expect((await response.json() as any).error).toBe("هذه العملية للإدارة فقط");
   });
 
   it("returns 403 when the configured admin email is not verified", async () => {
@@ -163,7 +163,7 @@ describe("Nakla Worker HTTP authentication boundary", () => {
     const response = await dashboardRequest(token, env);
     expect(response.status).toBe(403);
     expect(DB.reads).toBe(1);
-    expect((await response.json() as any).error).toContain("الإدارة فقط");
+    expect((await response.json() as any).error).toBe("هذه العملية للإدارة فقط");
   });
 
   it("returns 403 when the configured verified email has a non-admin D1 role", async () => {
@@ -180,7 +180,7 @@ describe("Nakla Worker HTTP authentication boundary", () => {
     const response = await dashboardRequest(token, env);
     expect(response.status).toBe(403);
     expect(DB.reads).toBe(1);
-    expect((await response.json() as any).error).toContain("الإدارة فقط");
+    expect((await response.json() as any).error).toBe("هذه العملية للإدارة فقط");
   });
 
   it("keeps the public health endpoint available without authentication", async () => {
