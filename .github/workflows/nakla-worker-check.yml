@@ -4,10 +4,12 @@ on:
   push:
     paths:
       - "cloudflare-worker/**"
+      - "index.html"
       - ".github/workflows/nakla-worker-check.yml"
   pull_request:
     paths:
       - "cloudflare-worker/**"
+      - "index.html"
       - ".github/workflows/nakla-worker-check.yml"
 
 jobs:
