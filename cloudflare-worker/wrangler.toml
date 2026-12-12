@@ -9,3 +9,4 @@ database_id = "9845ed65-4342-4be4-85ac-9436c50a27a8"
 
 [vars]
 FIREBASE_PROJECT_ID = "nakla-46b65"
+ADMIN_EMAIL = "gmalhmedy201077@gmail.com"
