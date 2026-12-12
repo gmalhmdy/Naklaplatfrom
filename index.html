@@ -109,9 +109,9 @@ main{margin-top:10px}
    </div>
   </div>
   <div class="actions">
-   <button onclick="signIn()">دخول</button>
-   <button class="secondary" onclick="resetPassword()">نسيت كلمة المرور؟</button>
-   <button class="secondary" onclick="signUp()">إنشاء حساب</button>
+   <button id="signInBtn" onclick="signIn()">دخول</button>
+   <button id="resetPasswordBtn" class="secondary" onclick="resetPassword()">نسيت كلمة المرور؟</button>
+   <button id="signUpBtn" class="secondary" onclick="signUp()">إنشاء حساب</button>
    <button class="danger" onclick="signOutUser()">تسجيل الخروج</button>
   </div>
   <hr style="border:0;border-top:1px solid var(--line);margin:18px 0">
@@ -397,49 +397,92 @@ async function boot(){
  }
 }
 
+// ترجمة أخطاء Firebase للمستخدمين باللغة العربية.
+let signInBlockedUntil = 0;
+let signInBusy = false;
+
+function firebaseArabicError(e){
+ const code=e?.code||'';
+ const messages={
+  'auth/too-many-requests':'تم إيقاف محاولات المصادقة مؤقتًا بسبب كثرة الطلبات من هذا الجهاز. انتظر قبل المحاولة مرة أخرى. هذا الحظر من Firebase ولا يمكن للمنصة إلغاؤه.',
+  'auth/invalid-email':'صيغة البريد الإلكتروني غير صحيحة.',
+  'auth/user-disabled':'هذا الحساب موقوف. تواصل مع إدارة نقلة.',
+  'auth/user-not-found':'لا يوجد حساب بهذا البريد الإلكتروني.',
+  'auth/wrong-password':'كلمة المرور غير صحيحة.',
+  'auth/invalid-credential':'بيانات الدخول غير صحيحة أو انتهت صلاحيتها. راجع البريد وكلمة المرور.',
+  'auth/email-already-in-use':'هذا البريد مسجل بالفعل. استخدم تسجيل الدخول بدل إنشاء حساب جديد.',
+  'auth/weak-password':'كلمة المرور ضعيفة. استخدم 8 أحرف على الأقل.',
+  'auth/network-request-failed':'تعذر الاتصال بالإنترنت. تحقق من الاتصال ثم حاول مرة واحدة.',
+  'auth/operation-not-allowed':'طريقة تسجيل الدخول هذه غير مفعّلة في إعدادات Firebase.',
+  'auth/requires-recent-login':'لأمان حسابك، سجّل الدخول مرة أخرى ثم أعد المحاولة.'
+ };
+ return messages[code]||'تعذر إتمام العملية. حاول لاحقًا، وإذا استمرت المشكلة تواصل مع إدارة نقلة.';
+}
+
+function setAuthBusy(buttonId,busy,label){
+ const b=$(buttonId);
+ if(!b)return;
+ b.disabled=busy;
+ b.textContent=busy?'جارٍ التنفيذ...':label;
+}
+
 async function signUp(){
+ const buttonId='signUpBtn';
+ setAuthBusy(buttonId,true,'إنشاء حساب');
  try{
   const email=$('email').value.trim();
   const password=$('password').value;
-
-  if(password.length<8){
-   throw Error('كلمة المرور يجب ألا تقل عن 8 أحرف');
-  }
-
+  if(!email) throw Error('اكتب البريد الإلكتروني أولاً.');
+  if(password.length<8) throw Error('كلمة المرور يجب ألا تقل عن 8 أحرف.');
   await auth.createUserWithEmailAndPassword(email,password);
-  msg('accountMsg','تم إنشاء الحساب. أكمل بياناتك.','success');
-
+  msg('accountMsg','تم إنشاء الحساب بنجاح. أكمل بياناتك.','success');
  }catch(e){
-  msg('accountMsg',e.message,'error');
+  msg('accountMsg',e.message?.startsWith('كلمة المرور')||e.message?.startsWith('اكتب البريد')?e.message:firebaseArabicError(e),'error');
+ }finally{
+  setAuthBusy(buttonId,false,'إنشاء حساب');
  }
 }
 
 async function signIn(){
+ if(signInBusy)return;
+ const remaining=signInBlockedUntil-Date.now();
+ if(remaining>0){
+  msg('accountMsg','انتظر '+Math.ceil(remaining/1000)+' ثانية قبل محاولة الدخول مرة أخرى.','error');
+  return;
+ }
+ signInBusy=true;
+ setAuthBusy('signInBtn',true,'دخول');
  try{
-  await auth.signInWithEmailAndPassword(
-   $('email').value.trim(),
-   $('password').value
-  );
-  msg('accountMsg','تم تسجيل الدخول','success');
+  const email=$('email').value.trim();
+  const password=$('password').value;
+  if(!email||!password) throw Error('اكتب البريد الإلكتروني وكلمة المرور.');
+  await auth.signInWithEmailAndPassword(email,password);
+  signInBlockedUntil=0;
+  msg('accountMsg','تم تسجيل الدخول بنجاح.','success');
  }catch(e){
-  msg('accountMsg',e.message,'error');
+  if(e.message==='اكتب البريد الإلكتروني وكلمة المرور.'){
+   msg('accountMsg',e.message,'error');
+  }else{
+   if(e?.code==='auth/too-many-requests') signInBlockedUntil=Date.now()+60000;
+   msg('accountMsg',firebaseArabicError(e),'error');
+  }
+ }finally{
+  signInBusy=false;
+  setAuthBusy('signInBtn',false,'دخول');
  }
 }
 
 async function resetPassword(){
+ setAuthBusy('resetPasswordBtn',true,'نسيت كلمة المرور؟');
  try{
   const email=$('email').value.trim();
-  if(!email) throw Error('اكتب بريدك الإلكتروني أولاً');
+  if(!email) throw Error('اكتب بريدك الإلكتروني أولاً.');
   await auth.sendPasswordResetEmail(email);
-  msg('accountMsg','تم إرسال رابط إعادة تعيين كلمة المرور إلى بريدك الإلكتروني. افحص الوارد والرسائل غير المرغوب فيها.','success');
+  msg('accountMsg','إذا كان البريد مسجلًا، فراجع صندوق الوارد والرسائل غير المرغوب فيها للحصول على رابط إعادة التعيين.','success');
  }catch(e){
-  const messages={
-   'auth/invalid-email':'صيغة البريد الإلكتروني غير صحيحة',
-   'auth/user-not-found':'لا يوجد حساب بهذا البريد في مشروع Firebase الحالي',
-   'auth/too-many-requests':'محاولات كثيرة؛ انتظر قليلاً ثم أعد المحاولة',
-   'auth/network-request-failed':'تعذر الاتصال؛ تحقق من الإنترنت وحاول مجدداً'
-  };
-  msg('accountMsg',messages[e.code]||e.message,'error');
+  msg('accountMsg',e.message==='اكتب بريدك الإلكتروني أولاً.'?e.message:firebaseArabicError(e),'error');
+ }finally{
+  setAuthBusy('resetPasswordBtn',false,'نسيت كلمة المرور؟');
  }
 }
 
