@@ -198,13 +198,18 @@ export default {
   if(req.method==="OPTIONS") return new Response(null,{status:204,headers:{"access-control-allow-origin":"*","access-control-allow-headers":"authorization, content-type","access-control-allow-methods":"POST, OPTIONS"}});
   const url=new URL(req.url); if(url.pathname==="/health") return json({ok:true,service:"nakla-worker",version:"1.0"});
   if(req.method!=="POST"||!url.pathname.startsWith("/api/")) return json({error:"المسار غير موجود"},404);
+  let authenticated = false;
   try {
-   const auth=await authenticate(req,env), data=await req.json() as any;
+   const auth=await authenticate(req,env);
+   authenticated = true;
+   const data=await req.json() as any;
    const result=await handle(url.pathname.slice(5),data?.data||{},auth,env);
    return json({data:result});
   } catch(e:any) {
     const message=String(e?.message||"حدث خطأ غير متوقع");
-    const status=/سجل الدخول|رمز الدخول|token|JWT/i.test(message)?401:
+    // Any failure before Firebase JWT verification completes is an authentication failure.
+    // Once authenticated, preserve explicit authorization and client/server error classes.
+    const status=!authenticated?401:
       /للإدارة فقط|صلاحية|لا تملك|غير معتمد|الحساب موقوف/i.test(message)?403:
       /حدث خطأ غير متوقع/i.test(message)?500:400;
     return json({error:message},status);
