@@ -398,8 +398,27 @@ async function boot(){
 }
 
 // ترجمة أخطاء Firebase للمستخدمين باللغة العربية.
-let signInBlockedUntil = 0;
-let signInBusy = false;
+let authBlockedUntil = 0;
+let authRequestBusy = false;
+
+function authCanStart(){
+ const remaining=authBlockedUntil-Date.now();
+ if(remaining>0){
+  msg('accountMsg','انتظر '+Math.ceil(remaining/1000)+' ثانية قبل طلب مصادقة جديد. لا تكرر الضغط؛ Firebase يفرض فترة حماية مؤقتة.','error');
+  return false;
+ }
+ if(authRequestBusy){
+  msg('accountMsg','هناك طلب مصادقة جارٍ بالفعل. انتظر نتيجته.','error');
+  return false;
+ }
+ return true;
+}
+
+function noteAuthFailure(e){
+ if(e?.code==='auth/too-many-requests'){
+  authBlockedUntil=Date.now()+60000;
+ }
+}
 
 function firebaseArabicError(e){
  const code=e?.code||'';
@@ -427,6 +446,8 @@ function setAuthBusy(buttonId,busy,label){
 }
 
 async function signUp(){
+ if(!authCanStart())return;
+ authRequestBusy=true;
  const buttonId='signUpBtn';
  setAuthBusy(buttonId,true,'إنشاء حساب');
  try{
@@ -437,42 +458,41 @@ async function signUp(){
   await auth.createUserWithEmailAndPassword(email,password);
   msg('accountMsg','تم إنشاء الحساب بنجاح. أكمل بياناتك.','success');
  }catch(e){
+  noteAuthFailure(e);
   msg('accountMsg',e.message?.startsWith('كلمة المرور')||e.message?.startsWith('اكتب البريد')?e.message:firebaseArabicError(e),'error');
  }finally{
+  authRequestBusy=false;
   setAuthBusy(buttonId,false,'إنشاء حساب');
  }
 }
 
 async function signIn(){
- if(signInBusy)return;
- const remaining=signInBlockedUntil-Date.now();
- if(remaining>0){
-  msg('accountMsg','انتظر '+Math.ceil(remaining/1000)+' ثانية قبل محاولة الدخول مرة أخرى.','error');
-  return;
- }
- signInBusy=true;
+ if(!authCanStart())return;
+ authRequestBusy=true;
  setAuthBusy('signInBtn',true,'دخول');
  try{
   const email=$('email').value.trim();
   const password=$('password').value;
   if(!email||!password) throw Error('اكتب البريد الإلكتروني وكلمة المرور.');
   await auth.signInWithEmailAndPassword(email,password);
-  signInBlockedUntil=0;
+  authBlockedUntil=0;
   msg('accountMsg','تم تسجيل الدخول بنجاح.','success');
  }catch(e){
   if(e.message==='اكتب البريد الإلكتروني وكلمة المرور.'){
    msg('accountMsg',e.message,'error');
   }else{
-   if(e?.code==='auth/too-many-requests') signInBlockedUntil=Date.now()+60000;
+   noteAuthFailure(e);
    msg('accountMsg',firebaseArabicError(e),'error');
   }
  }finally{
-  signInBusy=false;
+  authRequestBusy=false;
   setAuthBusy('signInBtn',false,'دخول');
  }
 }
 
 async function resetPassword(){
+ if(!authCanStart())return;
+ authRequestBusy=true;
  setAuthBusy('resetPasswordBtn',true,'نسيت كلمة المرور؟');
  try{
   const email=$('email').value.trim();
@@ -480,8 +500,10 @@ async function resetPassword(){
   await auth.sendPasswordResetEmail(email);
   msg('accountMsg','إذا كان البريد مسجلًا، فراجع صندوق الوارد والرسائل غير المرغوب فيها للحصول على رابط إعادة التعيين.','success');
  }catch(e){
+  noteAuthFailure(e);
   msg('accountMsg',e.message==='اكتب بريدك الإلكتروني أولاً.'?e.message:firebaseArabicError(e),'error');
  }finally{
+  authRequestBusy=false;
   setAuthBusy('resetPasswordBtn',false,'نسيت كلمة المرور؟');
  }
 }
