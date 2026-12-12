@@ -44,6 +44,14 @@ async function handle(name: string, d: any, auth: {uid:string,email:string}, env
  const uid=auth.uid;
  switch(name) {
  case "getMyProfile": {
+   // The configured Firebase administrator is the sole trusted bootstrap identity.
+   // Create its D1 profile once, without overwriting existing profile fields or re-enabling a disabled account.
+   if (env.ADMIN_UID && uid === env.ADMIN_UID) {
+    await env.DB.batch([
+     env.DB.prepare("INSERT INTO users(uid,email,name,phone,role,driver_status) VALUES(?,?,?,'','admin','none') ON CONFLICT(uid) DO UPDATE SET email=CASE WHEN excluded.email<>'' THEN excluded.email ELSE users.email END,role='admin',updated_at=datetime('now')").bind(uid,auth.email,clean(auth.email.split("@")[0],100)),
+     env.DB.prepare("INSERT OR IGNORE INTO wallets(uid,balance) VALUES(?,0)").bind(uid)
+    ]);
+   }
    const p=await env.DB.prepare("SELECT uid,email,name,phone,role,driver_status AS driverStatus,disabled FROM users WHERE uid=?").bind(uid).first();
    return {profile:p||null};
  }
