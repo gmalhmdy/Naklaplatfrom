@@ -7,7 +7,7 @@ This Worker currently serves the Nakla API. Firebase Authentication remains the 
 1. `schema.sql` is the complete schema for a new D1 database.
 2. For an existing D1 database, apply `migrations/0002_driver_review_guard.sql` to add the separate driver-review concurrency table. This migration is additive and does not delete or rewrite existing records.
 3. Confirm the D1 binding in `wrangler.toml` points to the intended `nakla-db` database.
-4. Configure Worker variables `FIREBASE_PROJECT_ID=nakla-46b65` and `ADMIN_EMAIL` (the administrator's exact verified email address). The current Worker code uses `ADMIN_EMAIL`, not `ADMIN_EMAIL`. Do not commit private credentials.
+4. Configure Worker variables `FIREBASE_PROJECT_ID=nakla-46b65` and `ADMIN_EMAIL` (the administrator's exact verified email address). The current Worker code uses `ADMIN_EMAIL` (not the legacy `ADMIN_UID` setting). Do not commit private credentials.
 5. Migrate existing user profiles, driver applications, wallets, wallet entries, funding records, and orders from Firestore into D1. No automatic Firestore-to-D1 migration exists in this repository.
 6. Deploy only after the migration is backed up and reconciled. Then test every API operation with real authenticated accounts and verify balances and ownership.
 
