@@ -110,6 +110,7 @@ main{margin-top:10px}
   </div>
   <div class="actions">
    <button onclick="signIn()">دخول</button>
+   <button class="secondary" onclick="resetPassword()">نسيت كلمة المرور؟</button>
    <button class="secondary" onclick="signUp()">إنشاء حساب</button>
    <button class="danger" onclick="signOutUser()">تسجيل الخروج</button>
   </div>
@@ -422,6 +423,23 @@ async function signIn(){
   msg('accountMsg','تم تسجيل الدخول','success');
  }catch(e){
   msg('accountMsg',e.message,'error');
+ }
+}
+
+async function resetPassword(){
+ try{
+  const email=$('email').value.trim();
+  if(!email) throw Error('اكتب بريدك الإلكتروني أولاً');
+  await auth.sendPasswordResetEmail(email);
+  msg('accountMsg','تم إرسال رابط إعادة تعيين كلمة المرور إلى بريدك الإلكتروني. افحص الوارد والرسائل غير المرغوب فيها.','success');
+ }catch(e){
+  const messages={
+   'auth/invalid-email':'صيغة البريد الإلكتروني غير صحيحة',
+   'auth/user-not-found':'لا يوجد حساب بهذا البريد في مشروع Firebase الحالي',
+   'auth/too-many-requests':'محاولات كثيرة؛ انتظر قليلاً ثم أعد المحاولة',
+   'auth/network-request-failed':'تعذر الاتصال؛ تحقق من الإنترنت وحاول مجدداً'
+  };
+  msg('accountMsg',messages[e.code]||e.message,'error');
  }
 }
 
