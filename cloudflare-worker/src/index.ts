@@ -3,7 +3,7 @@ import { jwtVerify, createRemoteJWKSet } from "jose";
 interface Env {
   DB: D1Database;
   FIREBASE_PROJECT_ID: string;
-  ADMIN_UID: string;
+  ADMIN_EMAIL: string;
 }
 const VEHICLES = ["ربع نقل", "نصف نقل", "فرداني", "نقل ثقيل"];
 const COMMISSION_RATE = 0.10;
@@ -27,7 +27,7 @@ async function authenticate(req: Request, env: Env) {
     typeof payload.auth_time !== "number" ||
     payload.auth_time > now + 60
   ) throw new Error("رمز الدخول غير صالح");
-  return { uid: String(payload.sub), email: String(payload.email || "") };
+  return { uid: String(payload.sub), email: String(payload.email || "").trim().toLowerCase(), emailVerified: payload.email_verified === true };
 }
 async function profile(env: Env, uid: string) {
   const p = await env.DB.prepare("SELECT * FROM users WHERE uid=?").bind(uid).first<any>();
@@ -35,21 +35,26 @@ async function profile(env: Env, uid: string) {
   if (p.disabled) throw new Error("الحساب موقوف");
   return p;
 }
-async function admin(env: Env, uid: string) {
-  const p = await profile(env, uid);
-  if (!env.ADMIN_UID || uid !== env.ADMIN_UID || p.role !== "admin") throw new Error("هذه العملية للإدارة فقط");
+async function admin(env: Env, auth: {uid:string,email:string,emailVerified:boolean}) {
+  const p = await profile(env, auth.uid);
+  const configuredEmail = clean(env.ADMIN_EMAIL, 254).toLowerCase();
+  if (!configuredEmail || !auth.emailVerified || auth.email !== configuredEmail ||
+      String(p.email || "").trim().toLowerCase() !== configuredEmail || p.role !== "admin") {
+    throw new Error("هذه العملية للإدارة فقط");
+  }
   return p;
 }
-async function handle(name: string, d: any, auth: {uid:string,email:string}, env: Env): Promise<any> {
+async function handle(name: string, d: any, auth: {uid:string,email:string,emailVerified:boolean}, env: Env): Promise<any> {
  const uid=auth.uid;
  switch(name) {
  case "getMyProfile": {
-   // The configured Firebase administrator is the sole trusted bootstrap identity.
-   // Create its D1 profile once, without overwriting existing profile fields or re-enabling a disabled account.
-   if (env.ADMIN_UID && uid === env.ADMIN_UID) {
+   // The administrator identity is the verified, configured email address.
+   // Firebase's signed email_verified claim is required; disabled accounts stay disabled.
+   const configuredEmail = clean(env.ADMIN_EMAIL, 254).toLowerCase();
+   if (configuredEmail && auth.emailVerified && auth.email === configuredEmail) {
     await env.DB.batch([
-     env.DB.prepare("INSERT INTO users(uid,email,name,phone,role,driver_status) VALUES(?,?,?,'','admin','none') ON CONFLICT(uid) DO UPDATE SET email=CASE WHEN excluded.email<>'' THEN excluded.email ELSE users.email END,role='admin',updated_at=datetime('now')").bind(uid,auth.email,clean(auth.email.split("@")[0],100)),
-     env.DB.prepare("INSERT OR IGNORE INTO wallets(uid,balance) VALUES(?,0)").bind(uid)
+     env.DB.prepare("INSERT INTO users(uid,email,name,phone,role,driver_status) VALUES(?,?,?,'','admin','none') ON CONFLICT(uid) DO UPDATE SET email=excluded.email,role='admin',updated_at=datetime('now') WHERE users.disabled=0").bind(uid,auth.email,clean(auth.email.split("@")[0],100)),
+     env.DB.prepare("INSERT OR IGNORE INTO wallets(uid,balance) SELECT uid,0 FROM users WHERE uid=? AND disabled=0").bind(uid)
     ]);
    }
    const p=await env.DB.prepare("SELECT uid,email,name,phone,role,driver_status AS driverStatus,disabled FROM users WHERE uid=?").bind(uid).first();
@@ -145,7 +150,7 @@ async function handle(name: string, d: any, auth: {uid:string,email:string}, env
    return {ok:true,price:o?.price};
  }
  case "adminDashboard": {
-   await admin(env,uid);
+   await admin(env,auth);
    const [pending,active,drivers,approvedDrivers]=await Promise.all([
     env.DB.prepare("SELECT COUNT(*) n FROM orders WHERE status='open'").first<any>(),
     env.DB.prepare("SELECT COUNT(*) n FROM orders WHERE status IN ('accepted','loading','in_transit')").first<any>(),
@@ -155,7 +160,7 @@ async function handle(name: string, d: any, auth: {uid:string,email:string}, env
    return {pendingOrders:pending?.n||0,activeOrders:active?.n||0,pendingDrivers:drivers.results,pendingDriversCount:drivers.results.length,approvedDrivers:approvedDrivers.results};
  }
  case "adminCreditWallet": {
-   await admin(env,uid);
+   await admin(env,auth);
    const target=clean(d.uid,128),amount=positive(d.amount),reference=clean(d.reference,80),note=clean(d.note,300);
    if(!target||!reference) throw new Error("بيانات شحن المحفظة غير مكتملة");
    // D1 batch is transactional: audit insert and balance increase succeed or roll back together.
@@ -169,7 +174,7 @@ async function handle(name: string, d: any, auth: {uid:string,email:string}, env
  }
  case "adminApproveDriver":
  case "adminRejectDriver": {
-   await admin(env,uid); const target=clean(d.uid,128); if(!target||target===uid) throw new Error("معرف السائق غير صحيح");
+   await admin(env,auth); const target=clean(d.uid,128); if(!target||target===uid) throw new Error("معرف السائق غير صحيح");
    const status=name==="adminApproveDriver"?"approved":"rejected";
    const app=await env.DB.prepare("SELECT uid FROM driver_applications WHERE uid=? AND status='pending'").bind(target).first();
    if(!app) throw new Error("طلب السائق غير موجود أو تمت مراجعته");
