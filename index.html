@@ -189,10 +189,14 @@ main{margin-top:10px}
     <input id="price" type="number" min="1" step="1">
    </div>
   </div>
-  <div class="notice">حدد موقع الاستلام والتسليم على الخريطة. اضغط «تحديد موقعي» للسماح للهاتف بقراءة موقعك، أو حرّك الخريطة بعد ظهورها واختر النقطة بالضغط عليها.</div>
+  <div class="notice">اسمح للهاتف بتحديد موقعك أو افتح الخريطة ثم اختر نقطة الاستلام ونقطة التسليم كلٌّ على حدة. يمكنك تحريك الخريطة والضغط لتعديل النقطة.</div>
   <div class="actions">
    <button type="button" class="gold" onclick="locateForOrder()">تحديد موقعي وفتح الخريطة</button>
+   <button type="button" onclick="chooseOrderPoint('pickup')">اختيار الاستلام</button>
+   <button type="button" onclick="chooseOrderPoint('dropoff')">اختيار التسليم</button>
   </div>
+  <p id="pickupCoords" class="muted">لم يتم تحديد موقع الاستلام.</p>
+  <p id="dropoffCoords" class="muted">لم يتم تحديد موقع التسليم (اختياري).</p>
   <div id="mapStatus" class="muted">الخريطة تظهر بعد السماح بتحديد الموقع.</div>
   <div id="map" aria-label="خريطة تحديد مواقع النقل"></div>
   <label>تفاصيل إضافية</label>
@@ -553,7 +557,7 @@ async function saveProfile(){
 }
 
 let orderPoints={pickup:null,dropoff:null};
-let orderMap=null,orderMapMarker=null,orderMapMode='pickup';
+let orderMap=null,orderMapMarkers={pickup:null,dropoff:null},orderMapMode='pickup';
 function updatePointLabel(which){
  const p=orderPoints[which],el=$(which+'Coords');
  if(el)el.textContent=p?'تم تحديد الموقع: '+p.lat.toFixed(5)+', '+p.lng.toFixed(5):(which==='pickup'?'لم يتم تحديد الإحداثيات':'اختياري حاليًا');
@@ -570,10 +574,10 @@ function ensureOrderMap(lat,lng){
   orderMap.on('click',e=>{
    const point={lat:e.latlng.lat,lng:e.latlng.lng};
    orderPoints[orderMapMode]=point;
-   if(orderMapMarker)orderMapMarker.setLatLng(e.latlng);
-   else orderMapMarker=L.marker(e.latlng).addTo(orderMap);
+   if(orderMapMarkers[orderMapMode])orderMapMarkers[orderMapMode].setLatLng(e.latlng);
+   else orderMapMarkers[orderMapMode]=L.marker(e.latlng).addTo(orderMap);
    updatePointLabel(orderMapMode);
-   msg('mapStatus',orderMapMode==='pickup'?'تم تحديد نقطة الاستلام. يمكنك الآن تحديد التسليم.':'تم تحديد نقطة التسليم.','success');
+   msg('mapStatus',orderMapMode==='pickup'?'تم تحديد نقطة الاستلام. اختر «اختيار التسليم» لتحديد الوجهة.':'تم تحديد نقطة التسليم.','success');
   });
  }else{
   orderMap.setView([lat,lng],15);
@@ -596,7 +600,11 @@ async function locateForOrder(){
   const p=await getDevicePosition();
   ensureOrderMap(p.lat,p.lng);
   orderMapMode='pickup';
-  msg('mapStatus','تحرك الخريطة أو اضغط عليها لتحديد الاستلام، ثم اختر التسليم.','success');
+  orderPoints.pickup=p;
+  if(orderMapMarkers.pickup)orderMapMarkers.pickup.setLatLng([p.lat,p.lng]);
+  else orderMapMarkers.pickup=L.marker([p.lat,p.lng]).addTo(orderMap);
+  updatePointLabel('pickup');
+  msg('mapStatus','تم وضع موقعك كنقطة استلام مبدئية. يمكنك تعديلها، ثم اختر «اختيار التسليم».','success');
  }catch(e){msg('mapStatus',e.message,'error');}
 }
 async function shareDriverLocation(){
