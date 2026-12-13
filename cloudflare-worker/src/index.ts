@@ -85,7 +85,7 @@ async function handle(name: string, d: any, auth: {uid:string,email:string,email
    const dropoffLatitude=d.dropoffLatitude==null?null:Number(d.dropoffLatitude),dropoffLongitude=d.dropoffLongitude==null?null:Number(d.dropoffLongitude);
    if(!pickup||!dropoff||!cargo||!VEHICLES.includes(vehicle)) throw new Error("بيانات الطلب غير صحيحة");
    if(!Number.isFinite(pickupLatitude)||pickupLatitude < -90||pickupLatitude > 90||!Number.isFinite(pickupLongitude)||pickupLongitude < -180||pickupLongitude > 180) throw new Error("حدد موقع الاستلام على الخريطة أولاً");
-   if((dropoffLatitude===null)!==(dropoffLongitude===null)||(dropoffLatitude!==null&&(!Number.isFinite(dropoffLatitude)||dropoffLatitude < -90||dropoffLatitude > 90||!Number.isFinite(dropoffLongitude)||dropoffLongitude < -180||dropoffLongitude > 180))) throw new Error("إحداثيات التسليم غير صحيحة");
+   if((dropoffLatitude===null)!==(dropoffLongitude===null)||(dropoffLatitude!==null&&(dropoffLongitude===null||!Number.isFinite(dropoffLatitude)||dropoffLatitude < -90||dropoffLatitude > 90||!Number.isFinite(dropoffLongitude)||dropoffLongitude < -180||dropoffLongitude > 180))) throw new Error("إحداثيات التسليم غير صحيحة");
    if(refrigerated&&!temperature) throw new Error("حدد درجة الحرارة المطلوبة للشحنة");
    const orderId=id();
    await env.DB.prepare("INSERT INTO orders(id,customer_id,pickup,dropoff,cargo,vehicle,weight,price,refrigerated,temperature,details,pickup_latitude,pickup_longitude,dropoff_latitude,dropoff_longitude) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)").bind(orderId,uid,pickup,dropoff,cargo,vehicle,weight,price,refrigerated?1:0,temperature,clean(d.details,1000),pickupLatitude,pickupLongitude,dropoffLatitude,dropoffLongitude).run();
