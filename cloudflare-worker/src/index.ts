@@ -15,6 +15,12 @@ function json(data: unknown, status = 200) {
 function clean(v: unknown, max = 300): string { return typeof v === "string" ? v.trim().slice(0, max) : ""; }
 function positive(v: unknown): number { const n = Number(v); if (!Number.isFinite(n) || n <= 0 || n > 100000000) throw new Error("قيمة رقمية غير صحيحة"); return n; }
 function id(): string { return crypto.randomUUID().replaceAll("-", ""); }
+function distanceKm(lat1:number,lon1:number,lat2:number,lon2:number):number {
+ const radians=(v:number)=>v*Math.PI/180;
+ const dLat=radians(lat2-lat1),dLon=radians(lon2-lon1);
+ const h=Math.sin(dLat/2)**2+Math.cos(radians(lat1))*Math.cos(radians(lat2))*Math.sin(dLon/2)**2;
+ return 6371*2*Math.atan2(Math.sqrt(h),Math.sqrt(1-h));
+}
 async function authenticate(req: Request, env: Env) {
   const token = req.headers.get("authorization")?.replace(/^Bearer\s+/i, "");
   if (!token) throw new Error("سجل الدخول أولاً");
@@ -114,13 +120,10 @@ async function handle(name: string, d: any, auth: {uid:string,email:string,email
    if(!location) throw new Error("حدّث موقعك الحالي أولاً؛ صلاحية الموقع 30 دقيقة");
    const lat=Number(location.latitude),lon=Number(location.longitude),latDelta=10/111.32,lonDelta=10/(111.32*Math.max(Math.cos(lat*Math.PI/180),0.01));
    const rows=await env.DB.prepare("SELECT o.* FROM orders o JOIN wallets w ON w.uid=? WHERE o.status='open' AND o.vehicle=? AND (o.refrigerated=0 OR ?=1) AND w.balance>=ROUND(o.price*0.10,2) AND o.pickup_latitude BETWEEN ? AND ? AND o.pickup_longitude BETWEEN ? AND ? ORDER BY o.created_at DESC LIMIT 200").bind(uid,a.vehicle,a.refrigerated,Math.max(-90,lat-latDelta),Math.min(90,lat+latDelta),Math.max(-180,lon-lonDelta),Math.min(180,lon+lonDelta)).all<any>();
-   const radians=(v:number)=>v*Math.PI/180;
    const orders=rows.results.map(o=>{
-     const dLat=radians(Number(o.pickup_latitude)-lat),dLon=radians(Number(o.pickup_longitude)-lon);
-     const h=Math.sin(dLat/2)**2+Math.cos(radians(lat))*Math.cos(radians(Number(o.pickup_latitude)))*Math.sin(dLon/2)**2;
-     const distanceKm=6371*2*Math.atan2(Math.sqrt(h),Math.sqrt(1-h));
-     return {...o,id:o.id,customerId:o.customer_id,driverId:o.driver_id,refrigerated:!!o.refrigerated,distanceKm:Number(distanceKm.toFixed(1))};
-   }).filter(o=>o.distanceKm<=10);
+     const distance=distanceKm(lat,lon,Number(o.pickup_latitude),Number(o.pickup_longitude));
+     return {...o,id:o.id,customerId:o.customer_id,driverId:o.driver_id,refrigerated:!!o.refrigerated,distanceKm:Number(distance.toFixed(1)),_distance:distance};
+   }).filter(o=>o._distance<=10).map(({_distance,...o})=>o);
    return {orders};
  }
  case "listMyOrders": {
