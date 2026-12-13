@@ -3,9 +3,7 @@ CREATE TABLE IF NOT EXISTS users (
  uid TEXT PRIMARY KEY, email TEXT NOT NULL DEFAULT '', name TEXT NOT NULL DEFAULT '', phone TEXT NOT NULL DEFAULT '',
  role TEXT NOT NULL DEFAULT 'customer' CHECK(role IN ('customer','driver','admin')),
  driver_status TEXT NOT NULL DEFAULT 'none', disabled INTEGER NOT NULL DEFAULT 0,
- latitude REAL CHECK(latitude IS NULL OR latitude BETWEEN -90 AND 90),
- longitude REAL CHECK(longitude IS NULL OR longitude BETWEEN -180 AND 180),
- location_updated_at TEXT, created_at TEXT NOT NULL DEFAULT (datetime('now')), updated_at TEXT NOT NULL DEFAULT (datetime('now'))
+ created_at TEXT NOT NULL DEFAULT (datetime('now')), updated_at TEXT NOT NULL DEFAULT (datetime('now'))
 );
 CREATE TABLE IF NOT EXISTS driver_applications (
  uid TEXT PRIMARY KEY REFERENCES users(uid), license_no TEXT NOT NULL, vehicle_no TEXT NOT NULL, vehicle TEXT NOT NULL,
@@ -16,10 +14,6 @@ CREATE TABLE IF NOT EXISTS orders (
  id TEXT PRIMARY KEY, customer_id TEXT NOT NULL REFERENCES users(uid), pickup TEXT NOT NULL, dropoff TEXT NOT NULL,
  cargo TEXT NOT NULL, vehicle TEXT NOT NULL, weight REAL NOT NULL, price REAL NOT NULL,
  refrigerated INTEGER NOT NULL DEFAULT 0, temperature TEXT NOT NULL DEFAULT '', details TEXT NOT NULL DEFAULT '',
- pickup_latitude REAL CHECK(pickup_latitude IS NULL OR pickup_latitude BETWEEN -90 AND 90),
- pickup_longitude REAL CHECK(pickup_longitude IS NULL OR pickup_longitude BETWEEN -180 AND 180),
- dropoff_latitude REAL CHECK(dropoff_latitude IS NULL OR dropoff_latitude BETWEEN -90 AND 90),
- dropoff_longitude REAL CHECK(dropoff_longitude IS NULL OR dropoff_longitude BETWEEN -180 AND 180),
  status TEXT NOT NULL DEFAULT 'open', driver_id TEXT, commission REAL NOT NULL DEFAULT 0,
  cancellation_reason TEXT NOT NULL DEFAULT '', cancelled_by TEXT,
  created_at TEXT NOT NULL DEFAULT (datetime('now')), updated_at TEXT NOT NULL DEFAULT (datetime('now')),
