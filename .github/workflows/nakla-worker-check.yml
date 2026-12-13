@@ -26,6 +26,33 @@ jobs:
       - run: npm install
       - run: npm test
       - run: npm run typecheck
+      - name: Validate tracked D1 migrations on a fresh schema
+        run: |
+          python3 - <<'PY'
+          import pathlib, sqlite3
+          root = pathlib.Path(".")
+          db = sqlite3.connect(":memory:")
+          db.executescript((root / "schema.sql").read_text(encoding="utf-8"))
+          db.executescript((root / "migrations/0002_driver_review_guard.sql").read_text(encoding="utf-8"))
+          db.executescript((root / "migrations/0003_location_foundation.sql").read_text(encoding="utf-8"))
+          user_cols = {r[1] for r in db.execute("PRAGMA table_info(users)")}
+          order_cols = {r[1] for r in db.execute("PRAGMA table_info(orders)")}
+          assert {"latitude", "longitude", "location_updated_at"} <= user_cols
+          assert {"pickup_latitude", "pickup_longitude", "dropoff_latitude", "dropoff_longitude"} <= order_cols
+          assert db.execute("SELECT name FROM sqlite_master WHERE type='index' AND name='users_driver_location_idx'").fetchone()
+          try:
+              db.execute("UPDATE users SET latitude=91 WHERE uid='not-a-user'")
+          except sqlite3.IntegrityError:
+              raise AssertionError("Unexpected integrity failure on empty table")
+          # Verify coordinate CHECK constraints with a real row.
+          db.execute("INSERT INTO users(uid) VALUES('migration-test')")
+          try:
+              db.execute("UPDATE users SET latitude=91 WHERE uid='migration-test'")
+              raise AssertionError("Latitude range constraint failed")
+          except sqlite3.IntegrityError:
+              pass
+          print("Fresh baseline + tracked D1 migrations 0002/0003 passed.")
+          PY
       - name: Validate D1 schema and triggers with SQLite
         run: |
           python3 - <<'PY'

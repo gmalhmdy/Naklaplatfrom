@@ -147,10 +147,14 @@ main{margin-top:10px}
    <div>
     <label>مكان الاستلام</label>
     <input id="pickup" placeholder="المحافظة / المنطقة / العنوان">
+    <button type="button" class="secondary" onclick="chooseOrderPoint('pickup')">تحديد الاستلام على الخريطة</button>
+    <small id="pickupCoords" class="muted">لم يتم تحديد الإحداثيات</small>
    </div>
    <div>
     <label>مكان التسليم</label>
     <input id="dropoff" placeholder="المحافظة / المنطقة / العنوان">
+    <button type="button" class="secondary" onclick="chooseOrderPoint('dropoff')">تحديد التسليم على الخريطة</button>
+    <small id="dropoffCoords" class="muted">اختياري حاليًا</small>
    </div>
    <div>
     <label>نوع المركبة</label>
@@ -185,6 +189,14 @@ main{margin-top:10px}
     <input id="price" type="number" min="1" step="1">
    </div>
   </div>
+  <div class="notice">اسمح للهاتف بتحديد موقعك أو افتح الخريطة ثم اختر نقطة الاستلام ونقطة التسليم كلٌّ على حدة. يمكنك تحريك الخريطة والضغط لتعديل النقطة.</div>
+  <div class="actions">
+   <button type="button" class="gold" onclick="locateForOrder()">تحديد موقعي وفتح الخريطة</button>
+   <button type="button" onclick="chooseOrderPoint('pickup')">اختيار الاستلام</button>
+   <button type="button" onclick="chooseOrderPoint('dropoff')">اختيار التسليم</button>
+  </div>
+  <div id="mapStatus" class="muted">الخريطة تظهر بعد السماح بتحديد الموقع.</div>
+  <div id="map" aria-label="خريطة تحديد مواقع النقل"></div>
   <label>تفاصيل إضافية</label>
   <textarea id="details" placeholder="مواعيد التحميل، طبيعة البضاعة، متطلبات خاصة..."></textarea>
   <div class="actions">
@@ -230,6 +242,12 @@ main{margin-top:10px}
    </div>
   </div>
   <button class="gold" onclick="submitDriverApplication()">إرسال طلب اعتماد السائق</button>
+  <div class="panel">
+   <h3>موقع السائق والطلبات القريبة</h3>
+   <p class="muted">عند الضغط، يطلب الهاتف إذن مشاركة موقعك الحالي. يُحفظ الموقع لمدة 30 دقيقة ثم يلزم تحديثه.</p>
+   <button type="button" class="gold" onclick="shareDriverLocation()">مشاركة موقعي الحالي</button>
+   <p id="driverLocationMsg" class="muted"></p>
+  </div>
   <p id="driverMsg" class="muted"></p>
  </div>
 </section>
@@ -536,11 +554,76 @@ async function saveProfile(){
  }
 }
 
+let orderPoints={pickup:null,dropoff:null};
+let orderMap=null,orderMapMarkers={pickup:null,dropoff:null},orderMapMode='pickup';
+function updatePointLabel(which){
+ const p=orderPoints[which],el=$(which+'Coords');
+ if(el)el.textContent=p?'تم تحديد الموقع: '+p.lat.toFixed(5)+', '+p.lng.toFixed(5):(which==='pickup'?'لم يتم تحديد الإحداثيات':'اختياري حاليًا');
+}
+function chooseOrderPoint(which){
+ orderMapMode=which;
+ msg('mapStatus',which==='pickup'?'اضغط على الخريطة لتحديد نقطة الاستلام.':'اضغط على الخريطة لتحديد نقطة التسليم.','muted');
+}
+function ensureOrderMap(lat,lng){
+ if(!window.L)throw Error('تعذر تحميل الخريطة؛ تحقق من الاتصال بالإنترنت.');
+ if(!orderMap){
+  orderMap=L.map('map').setView([lat,lng],15);
+  L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'© OpenStreetMap'}).addTo(orderMap);
+  orderMap.on('click',e=>{
+   const point={lat:e.latlng.lat,lng:e.latlng.lng};
+   orderPoints[orderMapMode]=point;
+   if(orderMapMarkers[orderMapMode])orderMapMarkers[orderMapMode].setLatLng(e.latlng);
+   else orderMapMarkers[orderMapMode]=L.marker(e.latlng).addTo(orderMap);
+   updatePointLabel(orderMapMode);
+   msg('mapStatus',orderMapMode==='pickup'?'تم تحديد نقطة الاستلام. اختر «اختيار التسليم» لتحديد الوجهة.':'تم تحديد نقطة التسليم.','success');
+  });
+ }else{
+  orderMap.setView([lat,lng],15);
+ }
+ setTimeout(()=>orderMap.invalidateSize(),150);
+}
+function getDevicePosition(){
+ return new Promise((resolve,reject)=>{
+  if(!navigator.geolocation)return reject(Error('ميزة تحديد الموقع غير متاحة في هذا الهاتف.'));
+  navigator.geolocation.getCurrentPosition(
+   p=>resolve({lat:p.coords.latitude,lng:p.coords.longitude}),
+   e=>reject(Error(e.code===1?'لم تسمح للهاتف بمشاركة الموقع. فعّل الإذن من إعدادات المتصفح.':e.code===2?'تعذر تحديد موقعك الحالي. تأكد من تشغيل الموقع.':'انتهت مهلة تحديد الموقع؛ حاول مرة أخرى.')),
+   {enableHighAccuracy:true,timeout:20000,maximumAge:60000}
+  );
+ });
+}
+async function locateForOrder(){
+ try{
+  msg('mapStatus','جارٍ طلب إذن الموقع من الهاتف...','muted');
+  const p=await getDevicePosition();
+  ensureOrderMap(p.lat,p.lng);
+  orderMapMode='pickup';
+  orderPoints.pickup=p;
+  if(orderMapMarkers.pickup)orderMapMarkers.pickup.setLatLng([p.lat,p.lng]);
+  else orderMapMarkers.pickup=L.marker([p.lat,p.lng]).addTo(orderMap);
+  updatePointLabel('pickup');
+  msg('mapStatus','تم وضع موقعك كنقطة استلام مبدئية. يمكنك تعديلها، ثم اختر «اختيار التسليم».','success');
+ }catch(e){msg('mapStatus',e.message,'error');}
+}
+async function shareDriverLocation(){
+ try{
+  msg('driverLocationMsg','جارٍ تحديد موقعك...','muted');
+  const p=await getDevicePosition();
+  await call('updateMyLocation',{latitude:p.lat,longitude:p.lng});
+  msg('driverLocationMsg','تم تحديث موقعك بنجاح. ستظهر الطلبات القريبة خلال 10 كم لمدة 30 دقيقة.','success');
+  await loadAvailableOrders();
+ }catch(e){msg('driverLocationMsg',e.message,'error');}
+}
+
 async function createOrder(){
  try{
   const payload={
    pickup:$('pickup').value.trim(),
    dropoff:$('dropoff').value.trim(),
+   pickupLatitude:orderPoints.pickup?.lat,
+   pickupLongitude:orderPoints.pickup?.lng,
+   dropoffLatitude:orderPoints.dropoff?.lat??null,
+   dropoffLongitude:orderPoints.dropoff?.lng??null,
    vehicle:$('vehicle').value,
    cargo:$('cargo').value.trim(),
    weight:Number($('weight').value),
@@ -610,6 +693,7 @@ async function loadAvailableOrders(){
     <p>
      الوزن: ${esc(o.weight)} طن —
      السعر: ${money(o.price)} جنيه
+     — المسافة عنك: ${esc(o.distanceKm)} كم
     </p>
     ${o.refrigerated?'<span class="tag">مبرد</span>':''}
     <button onclick="acceptOrder('${esc(o.id)}')">قبول الطلب</button>
