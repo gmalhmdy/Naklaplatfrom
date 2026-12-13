@@ -118,8 +118,13 @@ async function handle(name: string, d: any, auth: {uid:string,email:string,email
    if(!a) throw new Error("بيانات اعتماد السائق غير مكتملة");
    const location=await env.DB.prepare("SELECT latitude,longitude,location_updated_at FROM users WHERE uid=? AND latitude IS NOT NULL AND longitude IS NOT NULL AND location_updated_at>=datetime('now','-30 minutes')").bind(uid).first<any>();
    if(!location) throw new Error("حدّث موقعك الحالي أولاً؛ صلاحية الموقع 30 دقيقة");
-   const lat=Number(location.latitude),lon=Number(location.longitude),latDelta=10/111.32,lonDelta=10/(111.32*Math.max(Math.cos(lat*Math.PI/180),0.01));
-   const rows=await env.DB.prepare("SELECT o.* FROM orders o JOIN wallets w ON w.uid=? WHERE o.status='open' AND o.vehicle=? AND (o.refrigerated=0 OR ?=1) AND w.balance>=ROUND(o.price*0.10,2) AND o.pickup_latitude BETWEEN ? AND ? AND o.pickup_longitude BETWEEN ? AND ? ORDER BY o.created_at DESC LIMIT 200").bind(uid,a.vehicle,a.refrigerated,Math.max(-90,lat-latDelta),Math.min(90,lat+latDelta),Math.max(-180,lon-lonDelta),Math.min(180,lon+lonDelta)).all<any>();
+   const lat=Number(location.latitude),lon=Number(location.longitude),latDelta=10/110.9,lonDelta=Math.min(180,10/(110.9*Math.max(Math.cos(lat*Math.PI/180),0.000001)));
+   const minLat=Math.max(-90,lat-latDelta),maxLat=Math.min(90,lat+latDelta);
+   let longitudeFilter="o.pickup_longitude BETWEEN ? AND ?";
+   let longitudeValues=[Math.max(-180,lon-lonDelta),Math.min(180,lon+lonDelta)];
+   if(lon-lonDelta < -180){longitudeFilter="(o.pickup_longitude>=? OR o.pickup_longitude<=?)";longitudeValues=[lon-lonDelta+360,lon+lonDelta];}
+   else if(lon+lonDelta > 180){longitudeFilter="(o.pickup_longitude>=? OR o.pickup_longitude<=?)";longitudeValues=[lon-lonDelta,lon+lonDelta-360];}
+   const rows=await env.DB.prepare("SELECT o.* FROM orders o JOIN wallets w ON w.uid=? WHERE o.status='open' AND o.vehicle=? AND (o.refrigerated=0 OR ?=1) AND w.balance>=ROUND(o.price*0.10,2) AND o.pickup_latitude BETWEEN ? AND ? AND "+longitudeFilter+" ORDER BY o.created_at DESC LIMIT 200").bind(uid,a.vehicle,a.refrigerated,minLat,maxLat,...longitudeValues).all<any>();
    const orders=rows.results.map(o=>{
      const distance=distanceKm(lat,lon,Number(o.pickup_latitude),Number(o.pickup_longitude));
      return {...o,id:o.id,customerId:o.customer_id,driverId:o.driver_id,refrigerated:!!o.refrigerated,distanceKm:Number(distance.toFixed(1)),_distance:distance};
