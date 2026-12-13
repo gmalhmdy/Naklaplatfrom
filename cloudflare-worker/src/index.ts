@@ -75,10 +75,14 @@ async function handle(name: string, d: any, auth: {uid:string,email:string,email
  case "createOrder": {
    const p=await profile(env,uid); if(p.role!=="customer") throw new Error("إنشاء الطلبات متاح للعملاء فقط");
    const pickup=clean(d.pickup),dropoff=clean(d.dropoff),cargo=clean(d.cargo),vehicle=clean(d.vehicle,30),weight=positive(d.weight),price=positive(d.price),refrigerated=d.refrigerated===true,temperature=refrigerated?clean(d.temperature,50):"";
+   const pickupLatitude=Number(d.pickupLatitude),pickupLongitude=Number(d.pickupLongitude);
+   const dropoffLatitude=d.dropoffLatitude==null?null:Number(d.dropoffLatitude),dropoffLongitude=d.dropoffLongitude==null?null:Number(d.dropoffLongitude);
    if(!pickup||!dropoff||!cargo||!VEHICLES.includes(vehicle)) throw new Error("بيانات الطلب غير صحيحة");
+   if(!Number.isFinite(pickupLatitude)||pickupLatitude < -90||pickupLatitude > 90||!Number.isFinite(pickupLongitude)||pickupLongitude < -180||pickupLongitude > 180) throw new Error("حدد موقع الاستلام على الخريطة أولاً");
+   if((dropoffLatitude===null)!==(dropoffLongitude===null)||(dropoffLatitude!==null&&(!Number.isFinite(dropoffLatitude)||dropoffLatitude < -90||dropoffLatitude > 90||!Number.isFinite(dropoffLongitude)||dropoffLongitude < -180||dropoffLongitude > 180))) throw new Error("إحداثيات التسليم غير صحيحة");
    if(refrigerated&&!temperature) throw new Error("حدد درجة الحرارة المطلوبة للشحنة");
    const orderId=id();
-   await env.DB.prepare("INSERT INTO orders(id,customer_id,pickup,dropoff,cargo,vehicle,weight,price,refrigerated,temperature,details) VALUES(?,?,?,?,?,?,?,?,?,?,?)").bind(orderId,uid,pickup,dropoff,cargo,vehicle,weight,price,refrigerated?1:0,temperature,clean(d.details,1000)).run();
+   await env.DB.prepare("INSERT INTO orders(id,customer_id,pickup,dropoff,cargo,vehicle,weight,price,refrigerated,temperature,details,pickup_latitude,pickup_longitude,dropoff_latitude,dropoff_longitude) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)").bind(orderId,uid,pickup,dropoff,cargo,vehicle,weight,price,refrigerated?1:0,temperature,clean(d.details,1000),pickupLatitude,pickupLongitude,dropoffLatitude,dropoffLongitude).run();
    return {ok:true,orderId};
  }
  case "submitDriverApplication": {
@@ -93,12 +97,31 @@ async function handle(name: string, d: any, auth: {uid:string,email:string,email
    ]);
    return {ok:true};
  }
+ case "updateMyLocation": {
+   const latitude=Number(d.latitude),longitude=Number(d.longitude);
+   if(!Number.isFinite(latitude)||latitude < -90||latitude > 90||!Number.isFinite(longitude)||longitude < -180||longitude > 180) throw new Error("إحداثيات الموقع غير صحيحة");
+   const p=await profile(env,uid);
+   if(p.role!=="driver"||p.driver_status!=="approved") throw new Error("مشاركة الموقع متاحة للسائق المعتمد فقط");
+   const r=await env.DB.prepare("UPDATE users SET latitude=?,longitude=?,location_updated_at=datetime('now'),updated_at=datetime('now') WHERE uid=? AND disabled=0").bind(latitude,longitude,uid).run();
+   if(!r.meta.changes) throw new Error("تعذر حفظ موقع السائق");
+   return {ok:true,updatedAt:new Date().toISOString()};
+ }
  case "listAvailableOrders": {
    const p=await profile(env,uid); if(p.role!=="driver"||p.driver_status!=="approved") throw new Error("يجب اعتماد حساب السائق أولاً");
    const a=await env.DB.prepare("SELECT * FROM driver_applications WHERE uid=? AND status='approved'").bind(uid).first<any>();
    if(!a) throw new Error("بيانات اعتماد السائق غير مكتملة");
-   const rows=await env.DB.prepare("SELECT o.* FROM orders o JOIN wallets w ON w.uid=? WHERE o.status='open' AND o.vehicle=? AND (o.refrigerated=0 OR ?=1) AND w.balance>=ROUND(o.price*0.10,2) ORDER BY o.created_at DESC LIMIT 100").bind(uid,a.vehicle,a.refrigerated).all<any>();
-   return {orders:rows.results.map(o=>({...o,id:o.id,customerId:o.customer_id,driverId:o.driver_id,refrigerated:!!o.refrigerated}))};
+   const location=await env.DB.prepare("SELECT latitude,longitude,location_updated_at FROM users WHERE uid=? AND latitude IS NOT NULL AND longitude IS NOT NULL AND location_updated_at>=datetime('now','-30 minutes')").bind(uid).first<any>();
+   if(!location) throw new Error("حدّث موقعك الحالي أولاً؛ صلاحية الموقع 30 دقيقة");
+   const lat=Number(location.latitude),lon=Number(location.longitude),latDelta=10/111.32,lonDelta=10/(111.32*Math.max(Math.cos(lat*Math.PI/180),0.01));
+   const rows=await env.DB.prepare("SELECT o.* FROM orders o JOIN wallets w ON w.uid=? WHERE o.status='open' AND o.vehicle=? AND (o.refrigerated=0 OR ?=1) AND w.balance>=ROUND(o.price*0.10,2) AND o.pickup_latitude BETWEEN ? AND ? AND o.pickup_longitude BETWEEN ? AND ? ORDER BY o.created_at DESC LIMIT 200").bind(uid,a.vehicle,a.refrigerated,Math.max(-90,lat-latDelta),Math.min(90,lat+latDelta),Math.max(-180,lon-lonDelta),Math.min(180,lon+lonDelta)).all<any>();
+   const radians=(v:number)=>v*Math.PI/180;
+   const orders=rows.results.map(o=>{
+     const dLat=radians(Number(o.pickup_latitude)-lat),dLon=radians(Number(o.pickup_longitude)-lon);
+     const h=Math.sin(dLat/2)**2+Math.cos(radians(lat))*Math.cos(radians(Number(o.pickup_latitude)))*Math.sin(dLon/2)**2;
+     const distanceKm=6371*2*Math.atan2(Math.sqrt(h),Math.sqrt(1-h));
+     return {...o,id:o.id,customerId:o.customer_id,driverId:o.driver_id,refrigerated:!!o.refrigerated,distanceKm:Number(distanceKm.toFixed(1))};
+   }).filter(o=>o.distanceKm<=10);
+   return {orders};
  }
  case "listMyOrders": {
    await profile(env,uid);
