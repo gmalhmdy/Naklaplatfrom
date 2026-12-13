@@ -141,9 +141,12 @@ async function handle(name: string, d: any, auth: {uid:string,email:string,email
    const p=await profile(env,uid); const a=await env.DB.prepare("SELECT * FROM driver_applications WHERE uid=?").bind(uid).first<any>();
    if(p.role!=="driver"||p.driver_status!=="approved"||!a||a.status!=="approved") throw new Error("السائق غير معتمد أو الحساب موقوف");
    const orderId=clean(d.orderId,100); if(!orderId) throw new Error("رقم الطلب مطلوب");
+   const location=await env.DB.prepare("SELECT latitude,longitude,location_updated_at FROM users WHERE uid=? AND latitude IS NOT NULL AND longitude IS NOT NULL AND location_updated_at>=datetime('now','-30 minutes')").bind(uid).first<any>();
+   if(!location) throw new Error("حدّث موقعك الحالي أولاً؛ صلاحية الموقع 30 دقيقة");
    const o=await env.DB.prepare("SELECT * FROM orders WHERE id=? AND status='open'").bind(orderId).first<any>();
    if(!o) throw new Error("الطلب لم يعد متاحاً");
    if(o.vehicle!==a.vehicle||(o.refrigerated&&!a.refrigerated)) throw new Error("المركبة غير مناسبة للطلب");
+   if(o.pickup_latitude===null||o.pickup_longitude===null||distanceKm(Number(location.latitude),Number(location.longitude),Number(o.pickup_latitude),Number(o.pickup_longitude))>10) throw new Error("الطلب خارج نطاقك الحالي البالغ 10 كم؛ حدّث موقعك وابحث عن طلب قريب");
    const commission=Math.round(Number(o.price)*COMMISSION_RATE*100)/100;
    // A single UPDATE invokes the D1 trigger. Order claim, wallet debit and
    // ledger insertion commit or roll back together, including concurrent claims.
