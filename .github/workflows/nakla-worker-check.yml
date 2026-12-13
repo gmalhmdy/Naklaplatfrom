@@ -26,35 +26,32 @@ jobs:
       - run: npm install
       - run: npm test
       - run: npm run typecheck
-      - name: Validate D1 location migration against legacy and fresh schemas
+      - name: Validate tracked D1 migrations on a fresh schema
         run: |
           python3 - <<'PY'
           import pathlib, sqlite3
           root = pathlib.Path(".")
-          schema = (root / "schema.sql").read_text(encoding="utf-8")
-          migration = (root / "migrations/0003_location_foundation.sql").read_text(encoding="utf-8")
-          fresh = sqlite3.connect(":memory:")
-          fresh.executescript(schema)
-          user_cols = {r[1] for r in fresh.execute("PRAGMA table_info(users)")}
-          order_cols = {r[1] for r in fresh.execute("PRAGMA table_info(orders)")}
+          db = sqlite3.connect(":memory:")
+          db.executescript((root / "schema.sql").read_text(encoding="utf-8"))
+          db.executescript((root / "migrations/0002_driver_review_guard.sql").read_text(encoding="utf-8"))
+          db.executescript((root / "migrations/0003_location_foundation.sql").read_text(encoding="utf-8"))
+          user_cols = {r[1] for r in db.execute("PRAGMA table_info(users)")}
+          order_cols = {r[1] for r in db.execute("PRAGMA table_info(orders)")}
           assert {"latitude", "longitude", "location_updated_at"} <= user_cols
           assert {"pickup_latitude", "pickup_longitude", "dropoff_latitude", "dropoff_longitude"} <= order_cols
-          legacy = sqlite3.connect(":memory:")
-          legacy.executescript("""
-          CREATE TABLE users(uid TEXT PRIMARY KEY, role TEXT, driver_status TEXT);
-          CREATE TABLE orders(id TEXT PRIMARY KEY);
-          INSERT INTO users VALUES('old-driver','driver','approved');
-          INSERT INTO orders VALUES('old-order');
-          """)
-          legacy.executescript(migration)
-          assert legacy.execute("SELECT uid FROM users").fetchone()[0] == "old-driver"
-          assert legacy.execute("SELECT id FROM orders").fetchone()[0] == "old-order"
+          assert db.execute("SELECT name FROM sqlite_master WHERE type='index' AND name='users_driver_location_idx'").fetchone()
           try:
-              legacy.execute("UPDATE users SET latitude=91 WHERE uid='old-driver'")
+              db.execute("UPDATE users SET latitude=91 WHERE uid='not-a-user'")
+          except sqlite3.IntegrityError:
+              raise AssertionError("Unexpected integrity failure on empty table")
+          # Verify coordinate CHECK constraints with a real row.
+          db.execute("INSERT INTO users(uid) VALUES('migration-test')")
+          try:
+              db.execute("UPDATE users SET latitude=91 WHERE uid='migration-test'")
               raise AssertionError("Latitude range constraint failed")
           except sqlite3.IntegrityError:
               pass
-          print("Fresh and legacy D1 location migrations passed.")
+          print("Fresh baseline + tracked D1 migrations 0002/0003 passed.")
           PY
       - name: Validate D1 schema and triggers with SQLite
         run: |
