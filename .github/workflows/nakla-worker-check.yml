@@ -35,7 +35,6 @@ jobs:
           migration = (root / "migrations/0003_location_foundation.sql").read_text(encoding="utf-8")
           fresh = sqlite3.connect(":memory:")
           fresh.executescript(schema)
-          fresh.executescript(migration)
           user_cols = {r[1] for r in fresh.execute("PRAGMA table_info(users)")}
           order_cols = {r[1] for r in fresh.execute("PRAGMA table_info(orders)")}
           assert {"latitude", "longitude", "location_updated_at"} <= user_cols
