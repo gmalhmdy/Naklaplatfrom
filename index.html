@@ -5,6 +5,13 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#101d35">
+<meta name="description" content="نقلة منصة تنسيق نقل البضائع داخل جمهورية مصر العربية بين العملاء والسائقين المستقلين.">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="manifest" href="./manifest.webmanifest">
+<link rel="icon" type="image/svg+xml" href="./assets/nakla-icon.svg">
+<link rel="apple-touch-icon" href="./assets/nakla-icon.svg">
 <title>نقلة | منصة تنسيق نقل البضائع</title>
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
 <style>
@@ -286,6 +293,7 @@ main{margin-top:10px}
 <footer>نقلة — منصة تنسيق وربط بين العملاء والسائقين المستقلين. الإصدار 1.0</footer>
 </main>
 
+<script src="./mobile-geolocation.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
@@ -582,13 +590,22 @@ function ensureOrderMap(lat,lng){
  }
  setTimeout(()=>orderMap.invalidateSize(),150);
 }
-function getDevicePosition(){
+async function getDevicePosition(){
+ const options={enableHighAccuracy:true,timeout:20000,maximumAge:60000};
+ if(window.NAKLAGeolocation?.getCurrentPosition){
+  try{
+   const p=await window.NAKLAGeolocation.getCurrentPosition(options);
+   return {lat:p.coords.latitude,lng:p.coords.longitude};
+  }catch(e){
+   throw Error(e?.message||'تعذر الحصول على إذن الموقع أو تحديد موقعك الحالي.');
+  }
+ }
  return new Promise((resolve,reject)=>{
   if(!navigator.geolocation)return reject(Error('ميزة تحديد الموقع غير متاحة في هذا الهاتف.'));
   navigator.geolocation.getCurrentPosition(
    p=>resolve({lat:p.coords.latitude,lng:p.coords.longitude}),
-   e=>reject(Error(e.code===1?'لم تسمح للهاتف بمشاركة الموقع. فعّل الإذن من إعدادات المتصفح.':e.code===2?'تعذر تحديد موقعك الحالي. تأكد من تشغيل الموقع.':'انتهت مهلة تحديد الموقع؛ حاول مرة أخرى.')),
-   {enableHighAccuracy:true,timeout:20000,maximumAge:60000}
+   e=>reject(Error(e.code===1?'لم تسمح للهاتف بمشاركة الموقع. فعّل الإذن من إعدادات الهاتف أو المتصفح.':e.code===2?'تعذر تحديد موقعك الحالي. تأكد من تشغيل الموقع.':'انتهت مهلة تحديد الموقع؛ حاول مرة أخرى.')),
+   options
   );
  });
 }
@@ -902,6 +919,15 @@ document.querySelectorAll('nav button').forEach(b=>{
 });
 
 boot();
+</script>
+<script>
+if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('./sw.js', { scope: './' }).catch(error => {
+      console.warn('NAKLA service worker registration failed:', error);
+    });
+  });
+}
 </script>
 </body>
   </html>

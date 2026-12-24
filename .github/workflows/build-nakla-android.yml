@@ -1,0 +1,78 @@
+name: Build NAKLA Android APK
+
+on:
+  pull_request:
+    paths:
+      - "index.html"
+      - "manifest.webmanifest"
+      - "sw.js"
+      - "assets/**"
+      - "package.json"
+      - "capacitor.config.ts"
+      - "scripts/**"
+      - ".github/workflows/build-nakla-android.yml"
+  push:
+    branches: [main]
+    paths:
+      - "index.html"
+      - "manifest.webmanifest"
+      - "sw.js"
+      - "assets/**"
+      - "package.json"
+      - "capacitor.config.ts"
+      - "scripts/**"
+      - ".github/workflows/build-nakla-android.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: nakla-android-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build-debug-apk:
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    steps:
+      - name: Checkout source
+        uses: actions/checkout@v5
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v5
+        with:
+          node-version: 20
+
+      - name: Set up Java
+        uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: "21"
+
+      - name: Install mobile build dependencies
+        run: npm install --no-audit --no-fund
+
+      - name: Prepare NAKLA web application
+        run: npm run mobile:prepare
+
+      - name: Generate Android project
+        run: npx cap add android
+
+      - name: Synchronize Capacitor Android project
+        run: npx cap sync android
+
+      - name: Add Android network and location permissions
+        run: npm run android:patch
+
+      - name: Build debug APK
+        working-directory: android
+        run: ./gradlew --no-daemon assembleDebug
+
+      - name: Upload debug APK for testing
+        uses: actions/upload-artifact@v4
+        with:
+          name: nakla-android-debug-${{ github.sha }}
+          path: android/app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
+          retention-days: 14

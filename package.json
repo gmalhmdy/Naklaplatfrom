@@ -1,0 +1,18 @@
+{
+  "name": "nakla-mobile-shell",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "mobile:prepare": "node scripts/prepare-mobile.mjs",
+    "android:patch": "node scripts/patch-android-manifest.mjs"
+  },
+  "devDependencies": {
+    "@capacitor/android": "7.4.3",
+    "@capacitor/cli": "7.4.3",
+    "@capacitor/core": "7.4.3",
+    "@capacitor/geolocation": "7.1.5",
+    "esbuild": "0.25.5",
+    "typescript": "^5.7.2"
+  }
+}
