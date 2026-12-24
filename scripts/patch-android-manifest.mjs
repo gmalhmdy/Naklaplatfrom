@@ -14,7 +14,7 @@ for (const permission of permissions) {
     const marker = '<application';
     const index = xml.indexOf(marker);
     if (index < 0) throw new Error('AndroidManifest.xml has no application element');
-    xml = xml.slice(0, index) + declaration + '\\n    ' + xml.slice(index);
+    xml = xml.slice(0, index) + declaration + '\n    ' + xml.slice(index);
   }
 }
 
