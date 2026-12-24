@@ -1,5 +1,6 @@
 import { cpSync, mkdirSync, rmSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
+import { build } from 'esbuild';
 import { dirname, resolve } from 'node:path';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
@@ -8,6 +9,7 @@ const required = [
   'index.html',
   'manifest.webmanifest',
   'sw.js',
+  'mobile-geolocation.js',
   'assets/nakla-icon.svg'
 ];
 
@@ -32,3 +34,14 @@ for (const relativePath of required) {
 }
 
 console.log(`Prepared ${required.length} NAKLA web assets in www/.`);
+
+await build({
+  entryPoints: [resolve(root, 'mobile/geolocation-entry.js')],
+  outfile: resolve(output, 'mobile-geolocation.js'),
+  bundle: true,
+  format: 'iife',
+  platform: 'browser',
+  target: 'es2020'
+});
+
+console.log('Bundled Capacitor Geolocation bridge for Android.');
