@@ -5,6 +5,13 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#101d35">
+<meta name="description" content="نقلة منصة تنسيق نقل البضائع داخل جمهورية مصر العربية بين العملاء والسائقين المستقلين.">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="manifest" href="./manifest.webmanifest">
+<link rel="icon" type="image/svg+xml" href="./assets/nakla-icon.svg">
+<link rel="apple-touch-icon" href="./assets/nakla-icon.svg">
 <title>نقلة | منصة تنسيق نقل البضائع</title>
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
 <style>
@@ -902,6 +909,15 @@ document.querySelectorAll('nav button').forEach(b=>{
 });
 
 boot();
+</script>
+<script>
+if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('./sw.js', { scope: './' }).catch(error => {
+      console.warn('NAKLA service worker registration failed:', error);
+    });
+  });
+}
 </script>
 </body>
   </html>
