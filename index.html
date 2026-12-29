@@ -73,6 +73,7 @@ main{margin-top:10px}
   <button onclick="showPage('request')">طلبات النقل</button>
   <button onclick="showPage('driver')">طلبات السائقين</button>
   <button id="walletNav" class="hidden" onclick="showPage('wallet')">المحفظة</button>
+  <a id="adminContactNav" href="tel:01094011509" style="display:inline-block;background:#d8ad55;color:#172033;border-radius:10px;padding:9px 12px;font-size:13px;font-weight:700;text-decoration:none">تواصل مع الإدارة: 01094011509</a>
   <button id="adminNav" class="hidden" onclick="showPage('admin')">الإدارة</button>
   <button id="accountNav" class="hidden" onclick="showPage('account')">إكمال التسجيل</button>
   <button id="loginNav" class="hidden" onclick="showPage('account')">دخول / تسجيل</button>
@@ -431,7 +432,7 @@ async function boot(){
      console.warn(e);
     }
 
-    $('authState').textContent=u.email||'مستخدم مسجل';
+    $('authState').textContent='مستخدم مسجل';
     updateNavigation();
     if(!currentProfile&&!profileLoadFailed){
      $('accountProfile')?.classList.remove('hidden');
