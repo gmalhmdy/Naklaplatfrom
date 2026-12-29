@@ -70,12 +70,13 @@ main{margin-top:10px}
  <div id="authState" class="muted" style="color:#fff">جاري الاتصال...</div>
  <nav>
   <button onclick="showPage('home')">الرئيسية</button>
-  <button onclick="showPage('request')">طلب نقل</button>
-  <button onclick="showPage('driver')">السائقون</button>
-  <button onclick="showPage('orders')">طلباتي</button>
-  <button onclick="showPage('wallet')">المحفظة</button>
-  <button onclick="showPage('admin')">الإدارة</button>
-  <button onclick="showPage('account')">الحساب</button>
+  <button onclick="showPage('request')">طلبات النقل</button>
+  <button onclick="showPage('driver')">طلبات السائقين</button>
+  <button id="walletNav" class="hidden" onclick="showPage('wallet')">المحفظة</button>
+  <button id="adminNav" class="hidden" onclick="showPage('admin')">الإدارة</button>
+  <button id="accountNav" class="hidden" onclick="showPage('account')">إكمال التسجيل</button>
+  <button id="loginNav" class="hidden" onclick="showPage('account')">دخول / تسجيل</button>
+  <button id="logoutNav" class="hidden" onclick="signOutUser()">تسجيل الخروج</button>
  </nav>
 </header>
 
@@ -103,7 +104,7 @@ main{margin-top:10px}
 
 <section id="account" class="page hidden">
  <div class="panel">
-  <h2>الحساب والتسجيل</h2>
+  <h2>الدخول والتسجيل</h2>
   <div class="notice">استخدم بريدًا إلكترونيًا صحيحًا. لا تشارك كلمة المرور مع أي شخص.</div>
   <div class="grid">
    <div>
@@ -121,6 +122,7 @@ main{margin-top:10px}
    <button id="signUpBtn" class="secondary" onclick="signUp()">إنشاء حساب</button>
    <button class="danger" onclick="signOutUser()">تسجيل الخروج</button>
   </div>
+  <div id="accountProfile" class="hidden">
   <hr style="border:0;border-top:1px solid var(--line);margin:18px 0">
   <div class="grid">
    <div>
@@ -141,6 +143,7 @@ main{margin-top:10px}
   </div>
   <div class="actions">
    <button class="gold" onclick="saveProfile()">حفظ البيانات</button>
+  </div>
   </div>
   <p id="accountMsg" class="muted"></p>
  </div>
@@ -342,7 +345,30 @@ function esc(v){
  }[c]));
 }
 
+function updateNavigation(){
+ const isAdmin=currentProfile?.role==='admin';
+ const needsSetup=!!currentUser&&!currentProfile;
+ $('walletNav')?.classList.toggle('hidden',!isAdmin);
+ $('adminNav')?.classList.toggle('hidden',!isAdmin);
+ $('accountNav')?.classList.toggle('hidden',!isAdmin&&!needsSetup);
+ $('accountNav') && ($('accountNav').textContent=needsSetup?'إكمال التسجيل':'الحساب');
+ $('loginNav')?.classList.toggle('hidden',!!currentUser);
+ $('logoutNav')?.classList.toggle('hidden',!currentUser);
+ $('accountProfile')?.classList.toggle('hidden',!isAdmin&&!needsSetup);
+}
 function showPage(id){
+ const isAdmin=currentProfile?.role==='admin';
+ if((id==='wallet'||id==='admin')&&!isAdmin){
+  alert('هذه الصفحة متاحة للإدارة فقط.');
+  id='home';
+ }
+ if(id==='account'&&currentUser&&!isAdmin&&currentProfile){
+  alert('صفحة الحساب متاحة للإدارة فقط.');
+  id='home';
+ }
+ if(id==='account'&&currentUser&&!currentProfile){
+  $('accountProfile')?.classList.remove('hidden');
+ }
  document.querySelectorAll('.page').forEach(p=>p.classList.add('hidden'));
  $(id)?.classList.remove('hidden');
 }
@@ -400,6 +426,12 @@ async function boot(){
     }
 
     $('authState').textContent=u.email||'مستخدم مسجل';
+    updateNavigation();
+    if(!currentProfile){
+     $('accountProfile')?.classList.remove('hidden');
+     showPage('account');
+     msg('accountMsg','أكمل بيانات حسابك للمتابعة.','muted');
+    }
 
     $('homeRole').textContent=
      currentProfile?.role==='driver'?'سائق':
@@ -414,6 +446,8 @@ async function boot(){
    }else{
     $('authState').textContent='زائر';
     $('homeRole').textContent='زائر';
+    updateNavigation();
+    showPage('home');
    }
   });
 
