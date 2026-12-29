@@ -10,4 +10,4 @@ migrations_dir = "migrations"
 
 [vars]
 FIREBASE_PROJECT_ID = "nakla-46b65"
-ADMIN_EMAIL = "gmalhmdy201077@gmail.com"
+ADMIN_EMAIL = "gmalhmedy201077@gmail.com"
