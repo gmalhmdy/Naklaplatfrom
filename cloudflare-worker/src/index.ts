@@ -185,13 +185,14 @@ async function handle(name: string, d: any, auth: {uid:string,email:string,email
  }
  case "adminDashboard": {
    await admin(env,auth);
-   const [pending,active,drivers,approvedDrivers]=await Promise.all([
+   const [pending,active,orders,drivers,approvedDrivers]=await Promise.all([
     env.DB.prepare("SELECT COUNT(*) n FROM orders WHERE status='open'").first<any>(),
     env.DB.prepare("SELECT COUNT(*) n FROM orders WHERE status IN ('accepted','loading','in_transit')").first<any>(),
+    env.DB.prepare("SELECT o.id,o.customer_id,o.pickup,o.dropoff,o.cargo,o.vehicle,o.weight,o.price,o.refrigerated,o.temperature,o.details,o.status,o.driver_id,o.created_at,o.updated_at,cu.name customer_name,cu.email customer_email,du.name driver_name FROM orders o LEFT JOIN users cu ON cu.uid=o.customer_id LEFT JOIN users du ON du.uid=o.driver_id ORDER BY o.created_at DESC LIMIT 100").all<any>(),
     env.DB.prepare("SELECT a.*,u.name,u.email FROM driver_applications a JOIN users u ON u.uid=a.uid WHERE a.status='pending' LIMIT 100").all<any>(),
     env.DB.prepare("SELECT u.uid,u.name,u.email,a.vehicle,w.balance FROM users u JOIN driver_applications a ON a.uid=u.uid JOIN wallets w ON w.uid=u.uid WHERE u.role='driver' AND u.driver_status='approved' AND a.status='approved' ORDER BY u.name LIMIT 200").all<any>()
    ]);
-   return {pendingOrders:pending?.n||0,activeOrders:active?.n||0,pendingDrivers:drivers.results,pendingDriversCount:drivers.results.length,approvedDrivers:approvedDrivers.results};
+   return {pendingOrders:pending?.n||0,activeOrders:active?.n||0,orders:orders.results,pendingDrivers:drivers.results,pendingDriversCount:drivers.results.length,approvedDrivers:approvedDrivers.results};
  }
  case "adminCreditWallet": {
    await admin(env,auth);

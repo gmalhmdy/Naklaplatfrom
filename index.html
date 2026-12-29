@@ -849,6 +849,17 @@ async function loadAdmin(){
   $('adminActive').textContent=r.activeOrders;
   $('adminDrivers').textContent=r.pendingDriversCount ?? (r.pendingDrivers||[]).length;
 
+  const statusLabels={open:'معلق — بانتظار سائق',accepted:'تم قبول الطلب',loading:'جاري التحميل',in_transit:'في الطريق',delivered:'تم التسليم',cancelled:'ملغي'};
+  const ordersHtml=(r.orders||[]).map(o=>`
+   <div class="item">
+    <strong>طلب رقم: ${esc(o.id)}</strong>
+    <p>العميل: ${esc(o.customer_name||o.customer_email||'غير محدد')}</p>
+    <p>من: ${esc(o.pickup)} — إلى: ${esc(o.dropoff)}</p>
+    <p>الشحنة: ${esc(o.cargo)} | المركبة: ${esc(o.vehicle)} | الوزن: ${money(o.weight)} كجم</p>
+    <p>السعر: ${money(o.price)} جنيه | الحالة: ${esc(statusLabels[o.status]||o.status)}</p>
+    <p>السائق: ${esc(o.driver_name||'لم يتم تعيين سائق')} | تاريخ الإنشاء: ${esc(o.created_at)}</p>
+   </div>
+  `).join('');
   const pendingHtml=(r.pendingDrivers||[]).map(d=>`
    <div class="item">
     ${esc(d.name||d.email)} — ${esc(d.vehicle)}
@@ -865,7 +876,7 @@ async function loadAdmin(){
     <button class="gold" onclick="fundDriverWallet('${esc(d.uid)}')">شحن محفظة السائق</button>
    </div>
   `).join('');
-  $('adminContent').innerHTML='<h3>طلبات اعتماد السائقين</h3>'+(pendingHtml||'لا توجد طلبات اعتماد معلقة')+'<h3>السائقون المعتمدون وشحن المحافظ</h3>'+(driversHtml||'لا يوجد سائقون معتمدون');
+  $('adminContent').innerHTML='<h3>طلبات النقل</h3>'+(ordersHtml||'لا توجد طلبات نقل مسجلة')+'<h3>طلبات اعتماد السائقين</h3>'+(pendingHtml||'لا توجد طلبات اعتماد معلقة')+'<h3>السائقون المعتمدون وشحن المحافظ</h3>'+(driversHtml||'لا يوجد سائقون معتمدون');
 
  }catch(e){
   $('adminContent').textContent=e.message;
