@@ -89,6 +89,7 @@ main{margin-top:10px}
   <div class="actions">
    <button class="gold" onclick="showPage('request')">أنشئ طلب نقل</button>
    <button class="secondary" onclick="showPage('driver')">استعرض الطلبات كسائق</button>
+   <button id="myOrdersHome" class="secondary hidden" onclick="showPage('orders')">متابعة طلباتي</button>
   </div>
  </div>
  <div class="grid">
@@ -120,7 +121,7 @@ main{margin-top:10px}
    <button id="signInBtn" onclick="signIn()">دخول</button>
    <button id="resetPasswordBtn" class="secondary" onclick="resetPassword()">نسيت كلمة المرور؟</button>
    <button id="signUpBtn" class="secondary" onclick="signUp()">إنشاء حساب</button>
-   <button class="danger" onclick="signOutUser()">تسجيل الخروج</button>
+   <button id="accountSignOut" class="danger hidden" onclick="signOutUser()">تسجيل الخروج</button>
   </div>
   <div id="accountProfile" class="hidden">
   <hr style="border:0;border-top:1px solid var(--line);margin:18px 0">
@@ -356,6 +357,8 @@ function updateNavigation(){
  $('loginNav')?.classList.toggle('hidden',!!currentUser);
  $('logoutNav')?.classList.toggle('hidden',!currentUser);
  $('accountProfile')?.classList.toggle('hidden',!isAdmin&&!needsSetup);
+ $('accountSignOut')?.classList.toggle('hidden',!currentUser);
+ $('myOrdersHome')?.classList.toggle('hidden',!currentUser);
 }
 function showPage(id){
  const isAdmin=currentProfile?.role==='admin';
@@ -446,7 +449,7 @@ async function boot(){
     $('profileName').value=currentProfile?.name||'';
     $('profilePhone').value=currentProfile?.phone||'';
     $('profileRole').value=currentProfile?.role==='driver'?'driver':'customer';
-    $('profileRole').disabled=true;
+    $('profileRole').disabled=!!currentProfile;
 
     loadMyOrders().catch(()=>{});
    }else{
