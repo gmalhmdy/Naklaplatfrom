@@ -320,6 +320,7 @@ let auth=null;
 let db=null;
 let currentUser=null;
 let currentProfile=null;
+let profileLoadFailed=false;
 
 const $=id=>document.getElementById(id);
 
@@ -347,7 +348,7 @@ function esc(v){
 
 function updateNavigation(){
  const isAdmin=currentProfile?.role==='admin';
- const needsSetup=!!currentUser&&!currentProfile;
+ const needsSetup=!!currentUser&&!currentProfile&&!profileLoadFailed;
  $('walletNav')?.classList.toggle('hidden',!isAdmin);
  $('adminNav')?.classList.toggle('hidden',!isAdmin);
  $('accountNav')?.classList.toggle('hidden',!isAdmin&&!needsSetup);
@@ -362,7 +363,7 @@ function showPage(id){
   alert('هذه الصفحة متاحة للإدارة فقط.');
   id='home';
  }
- if(id==='account'&&currentUser&&!isAdmin&&currentProfile){
+ if(id==='account'&&currentUser&&!isAdmin&&(currentProfile||profileLoadFailed)){
   alert('صفحة الحساب متاحة للإدارة فقط.');
   id='home';
  }
@@ -416,21 +417,26 @@ async function boot(){
   auth.onAuthStateChanged(async u=>{
    currentUser=u;
    currentProfile=null;
+   profileLoadFailed=false;
 
    if(u){
     try{
      const r=await call('getMyProfile');
      currentProfile=r.profile||null;
     }catch(e){
+     profileLoadFailed=true;
      console.warn(e);
     }
 
     $('authState').textContent=u.email||'مستخدم مسجل';
     updateNavigation();
-    if(!currentProfile){
+    if(!currentProfile&&!profileLoadFailed){
      $('accountProfile')?.classList.remove('hidden');
      showPage('account');
      msg('accountMsg','أكمل بيانات حسابك للمتابعة.','muted');
+    }else if(profileLoadFailed){
+     showPage('home');
+     $('authState').textContent='تعذر التحقق من الحساب';
     }
 
     $('homeRole').textContent=
