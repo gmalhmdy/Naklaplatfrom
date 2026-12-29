@@ -137,7 +137,7 @@ async function handle(name: string, d: any, auth: {uid:string,email:string,email
    return {orders:rows.results.map(o=>({...o,id:o.id,customerId:o.customer_id,driverId:o.driver_id,refrigerated:!!o.refrigerated}))};
  }
  case "getMyWallet": {
-   await profile(env,uid);
+   await admin(env,auth);
    const w=await env.DB.prepare("SELECT balance FROM wallets WHERE uid=?").bind(uid).first<any>();
    const rows=await env.DB.prepare("SELECT id,order_id AS orderId,type,description,amount,balance_after AS balanceAfter,created_at AS createdAt FROM wallet_entries WHERE uid=? UNION ALL SELECT id,'' AS orderId,'funding' AS type,CASE WHEN note='' THEN 'شحن محفظة بواسطة الإدارة' ELSE 'شحن محفظة: '||note END AS description,amount,balance_after AS balanceAfter,created_at AS createdAt FROM wallet_funding WHERE uid=? ORDER BY createdAt DESC LIMIT 50").bind(uid,uid).all<any>();
    return {balance:Number(w?.balance||0),entries:rows.results};
