@@ -584,13 +584,11 @@ async function saveProfile(){
    phone:$('profilePhone').value.trim(),
    role:$('profileRole').value
   });
-
-  msg(
-   'accountMsg',
-   'تم حفظ البيانات. صلاحية السائق تتطلب اعتماد الإدارة.',
-   'success'
-  );
-
+  const result=await call('getMyProfile');
+  currentProfile=result.profile||null;
+  updateNavigation();
+  msg('accountMsg','تم حفظ البيانات. صلاحية السائق تتطلب اعتماد الإدارة.','success');
+  showPage('home');
  }catch(e){
   msg('accountMsg',e.message,'error');
  }
